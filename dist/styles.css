@@ -180,8 +180,11 @@ p,h1,h2,h3,figure{margin:0}
 .contact-aside{padding-top:8px}
 .contact-aside>p{max-width:470px;margin-bottom:18px;font-size:1.04rem;line-height:1.6}
 .contact-cta{width:min(100%,310px);margin-top:17px}
-.contact-tools{display:flex;flex-wrap:wrap;align-items:center;gap:13px 22px;margin-top:28px}
-.contact-tools>span{flex-basis:100%;font-size:.8rem;font-weight:700;letter-spacing:0;text-transform:none}
+.contact-email-block{margin-top:23px;padding-top:19px;border-top:1px solid rgba(24,25,23,.35)}
+.contact-email-label{display:block;font-size:.66rem;letter-spacing:.06em;text-transform:uppercase}
+.contact-email-address{display:inline-block;max-width:100%;margin-top:8px;border-bottom:1px solid var(--ink);color:var(--ink);font-size:clamp(1rem,1.3vw,1.2rem);font-weight:600;letter-spacing:-.04em;line-height:1.4;overflow-wrap:anywhere;text-decoration:none}
+.contact-email-address:hover{border-bottom-width:2px}
+.contact-tools{display:flex;flex-wrap:wrap;align-items:center;gap:13px 22px;margin-top:16px}
 .contact-tools button,.contact-tools a{padding:0 0 5px;border:0;border-bottom:1px solid var(--ink);background:transparent;color:var(--ink);font-size:.84rem;font-weight:700}
 .contact-tools button:hover,.contact-tools a:hover{border-bottom-width:2px}
 .copy-status{display:block;min-height:24px;margin-top:11px;font-size:.68rem}
@@ -237,7 +240,7 @@ p,h1,h2,h3,figure{margin:0}
   .contact-grid{grid-template-columns:1fr;gap:50px}
   .contact h2{max-width:900px}
   .contact-aside{display:grid;grid-template-columns:1fr 1fr;gap:0 35px}
-  .contact-cta,.contact-tools,.copy-status{grid-column:1 / -1}
+  .contact-action,.contact-tools,.copy-status{grid-column:1 / -1}
   .footer-grid{grid-template-columns:1fr 1fr}
   .footer-end{grid-column:1 / -1;flex-direction:row;justify-content:space-between}
 }

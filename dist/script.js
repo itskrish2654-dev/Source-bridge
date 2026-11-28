@@ -21,12 +21,26 @@ for (const link of document.querySelectorAll('[data-gmail-link]')) {
 const copyButton = document.querySelector('#copy-email');
 copyButton?.addEventListener('click', async () => {
   const status = document.querySelector('#copy-status');
+  let copied = false;
   try {
-    await navigator.clipboard.writeText(CONTACT_EMAIL);
-    status.textContent = 'Copied ✓';
-  } catch {
-    status.textContent = 'Select the email address above to copy.';
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(CONTACT_EMAIL);
+      copied = true;
+    }
+  } catch {}
+  if (!copied) {
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(document.querySelector('.contact-email-address'));
+    try {
+      selection.removeAllRanges();
+      selection.addRange(range);
+      copied = document.execCommand('copy');
+    } catch {} finally {
+      selection.removeAllRanges();
+    }
   }
+  status.textContent = copied ? 'Copied ✓' : 'Select the email address above to copy.';
 });
 
 const menuButton = document.querySelector('.menu-toggle');
