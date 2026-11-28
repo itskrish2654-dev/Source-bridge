@@ -1,6 +1,8 @@
-# Source Bridge website
+# SourceBridge website
 
-Source Bridge is a static HTML, CSS, and JavaScript website. The complete production site is in [`dist/`](dist/); it does not need a package install or a framework build.
+SourceBridge is an independent AI environment engineering business. This repository contains its single-page website and a clearly labelled conceptual incident demonstration.
+
+The site is plain HTML, CSS, SVG, and JavaScript. Its complete production output is in [`dist/`](dist/); no package install, type check, or framework build is required. The site has no backend, database, or paid runtime dependency.
 
 ## Cloudflare Pages Git deployment
 
@@ -14,6 +16,6 @@ Connect this repository to Cloudflare Pages using these settings:
 | Build command | `exit 0` |
 | Build output directory | `dist` |
 
-The `dist/` directory includes `index.html`, local images and fonts, CSS, JavaScript, `robots.txt`, and `sitemap.xml`. Keep the build output directory set to `dist` so `index.html` is served from the site root.
+The `dist/` directory includes `index.html`, original SVG graphics, an Open Graph image, locally hosted fonts, CSS, JavaScript, `robots.txt`, and `sitemap.xml`. Keep the build output directory set to `dist` so `index.html` is served from the site root.
 
-Photo credits are in [IMAGE_CREDITS.md](IMAGE_CREDITS.md). Font license texts are in `dist/assets/fonts/`.
+Font license texts are in `dist/assets/fonts/`. Change the contact address in the single `CONTACT_EMAIL` constant in `dist/script.js` after confirming the mailbox is operational. The pilot CTA uses `mailto:` and there is a copy-email fallback.
