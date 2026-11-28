@@ -13,7 +13,32 @@
   <meta property="og:image" content="https://source-bridge.in/assets/og-sourcebridge.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SourceBridge engineering schematic with the words Failure, by design.">
   <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://source-bridge.in/#organization",
+        "name": "SourceBridge",
+        "url": "https://source-bridge.in/",
+        "description": "Independent AI environment engineering business developing custom reinforcement learning environments, infrastructure incident simulations and agent evaluations.",
+        "email": "vaibhav.patil@source-bridge.in",
+        "logo": "https://source-bridge.in/assets/bridge-mark.svg"
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://source-bridge.in/#website",
+        "name": "SourceBridge",
+        "url": "https://source-bridge.in/",
+        "inLanguage": "en",
+        "publisher": { "@id": "https://source-bridge.in/#organization" }
+      }
+    ]
+  }
+  </script>
   <link rel="canonical" href="https://source-bridge.in/">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -67,6 +92,12 @@
         <article class="capability"><span class="cap-number mono">02</span><div><h3>Agent Evaluations</h3><p>Practical engineering tasks designed to measure whether intelligent agents can perform meaningful work. Evaluate investigation, reasoning, execution, recovery and operational reliability.</p></div><span class="cap-tags mono">Task specifications / Regression testing / Outcome verification</span></article>
         <article class="capability"><span class="cap-number mono">03</span><div><h3>Infrastructure Incident Simulations</h3><p>Realistic multi-service failures with correlated telemetry, operational constraints, hidden root causes and plausible distractions. Our initial focus includes Linux, Docker, Kubernetes, networking, databases and distributed applications.</p></div><span class="cap-tags mono">DevOps / SRE / Production incidents / Root-cause analysis</span></article>
         <article class="capability"><span class="cap-number mono">04</span><div><h3>Automated Verifiers</h3><p>Grading systems intended to measure successful outcomes, reject superficial fixes and evaluate system integrity. Verification should extend beyond whether a command executed successfully.</p></div><span class="cap-tags mono">Deterministic checks / Reference solutions / Reward design</span></article>
+      </div>
+      <div class="answer-index" aria-label="SourceBridge in brief">
+        <p class="answer-index-label mono">In brief / The practical questions</p>
+        <div class="answer-row"><h3>What is an AI agent evaluation environment?</h3><p>An executable, resettable system that gives an agent a task, observations, possible actions and measurable success criteria. SourceBridge designs these around realistic engineering problems, initially DevOps and SRE incidents.</p></div>
+        <div class="answer-row"><h3>What can a custom pilot include?</h3><p>Depending on scope, a pilot can include an environment, a controlled failure, evidence, a task specification, a reference solution and automated checks of the outcome. The format and acceptance criteria are agreed for each project.</p></div>
+        <div class="answer-row"><h3>Is SG-001 a live benchmark?</h3><p>No. The incident lab is a conceptual demonstration with synthetic telemetry. It is not a running environment or a measured benchmark result.</p></div>
       </div>
     </div></div></section>
     <section class="lab" id="lab" aria-labelledby="lab-title"><div class="shell">

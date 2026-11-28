@@ -18,4 +18,6 @@ Connect this repository to Cloudflare Pages using these settings:
 
 The `dist/` directory includes `index.html`, original SVG graphics, an Open Graph image, locally hosted fonts, CSS, JavaScript, `robots.txt`, and `sitemap.xml`. Keep the build output directory set to `dist` so `index.html` is served from the site root.
 
+The single-page sitemap is at `https://source-bridge.in/sitemap.xml` and is advertised in `robots.txt`. Update its `<lastmod>` date only when the page's main content or structured data changes substantially.
+
 Font license texts are in `dist/assets/fonts/`. Change the contact address in the single `CONTACT_EMAIL` constant in `dist/script.js` after confirming the mailbox is operational. The pilot CTA uses `mailto:` and there is a copy-email fallback.
