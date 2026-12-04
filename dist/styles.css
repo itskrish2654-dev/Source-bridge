@@ -313,8 +313,9 @@ p,h1,h2,h3,figure{margin:0}
   .lab-heading .display-title{font-size:clamp(3rem,11vw,4.2rem)}
   .incident-spec{grid-template-columns:1fr}
   .incident-spec span{min-height:0}
-  .state-buttons{display:grid;grid-template-columns:1fr 1fr}
-  .state-buttons button:last-child{grid-column:1 / -1}
+  .lab-controls>div:first-child{width:100%}
+  .state-buttons{display:grid;grid-template-columns:1fr;width:100%}
+  .state-buttons button{white-space:nowrap}
   .telemetry div{padding:15px 13px}
   .telemetry strong{font-size:.96rem}
   .architecture-head{font-size:.68rem}

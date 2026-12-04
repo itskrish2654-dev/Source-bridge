@@ -1,25 +1,24 @@
 const CONTACT_EMAIL = "vaibhav.patil@source-bridge.in";
-const PILOT_SUBJECT = "SourceBridge — Pilot Inquiry";
-const pilotBody = "Hello SourceBridge,\r\n\r\nI would like to discuss a custom AI environment or agent evaluation pilot.\r\n\r\nProject objective:\r\nAgent capability to evaluate:\r\nPreferred environment or infrastructure:\r\nTimeline:\r\n\r\n";
+const REVIEW_SUBJECT = "SourceBridge — AI Infrastructure Review";
+const reviewBody = "Hello SourceBridge,\r\n\r\nI would like to discuss an AI infrastructure review.\r\n\r\nApp and hosting stack:\r\nModel provider(s):\r\nMain concern (spend, access, or visibility):\r\nPreferred timeline:\r\n\r\n";
 
 for (const element of document.querySelectorAll('[data-contact-email]')) element.textContent = CONTACT_EMAIL;
 for (const link of document.querySelectorAll('[data-contact-link]')) {
-  link.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(PILOT_SUBJECT)}&body=${encodeURIComponent(pilotBody)}`;
+  link.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(REVIEW_SUBJECT)}&body=${encodeURIComponent(reviewBody)}`;
 }
 for (const link of document.querySelectorAll('[data-gmail-link]')) {
   const url = new URL('https://mail.google.com/mail/');
   url.searchParams.set('view', 'cm');
   url.searchParams.set('fs', '1');
   url.searchParams.set('to', CONTACT_EMAIL);
-  url.searchParams.set('su', PILOT_SUBJECT);
-  url.searchParams.set('body', pilotBody);
+  url.searchParams.set('su', REVIEW_SUBJECT);
+  url.searchParams.set('body', reviewBody);
   link.href = url.toString();
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
 }
 
-const copyButton = document.querySelector('#copy-email');
-copyButton?.addEventListener('click', async () => {
+document.querySelector('#copy-email')?.addEventListener('click', async () => {
   const status = document.querySelector('#copy-status');
   let copied = false;
   try {
@@ -63,43 +62,66 @@ document.addEventListener('click', (event) => {
 });
 
 const labStates = {
-  healthy: { error: '0.1%', latency: '190ms', connections: '18/100', verifier: 'Baseline ready' },
-  incident: { error: '34.2%', latency: '8.4s', connections: '100/100', verifier: 'Recovery pending' },
-  recovered: { error: '0.3%', latency: '240ms', connections: '24/100', verifier: 'Recovery verified' },
+  open: { attempted: '48', forwarded: '48 / 48', attribution: 'Shared key', policy: 'None' },
+  guarded: { attempted: '12', forwarded: '12 / 12', attribution: 'Workspace 07', policy: 'Within limit' },
+  tripped: { attempted: '48', forwarded: '18 / 48', attribution: 'Workspace 07', policy: 'Limit hit' },
 };
-const incidentEvidence = {
-  traffic: { name: 'Customer traffic', ref: 'EDGE / 01', level: 'warning', status: 'Affected', summary: 'A portion of checkout requests fail while browsing remains available.', log: 'WARN: checkout failure ratio above baseline', note: 'The impact is concentrated in the checkout path.' },
-  gateway: { name: 'API gateway', ref: 'EDGE / 02', level: 'healthy', status: 'Healthy', summary: 'Requests reach the order service. The gateway is not rejecting them.', log: 'INFO: upstream route healthy; elevated downstream latency', note: 'A slow response does not necessarily mean an edge failure.' },
-  order: { name: 'Order service', ref: 'APP / 01', level: 'critical', status: 'Degraded', summary: 'Checkout requests wait for database connections and time out.', log: 'ERROR: database connection acquisition timed out', note: 'Connection lifecycle in the application deserves investigation.' },
-  payment: { name: 'Payment service', ref: 'APP / 02', level: 'healthy', status: 'Healthy', summary: 'Payment health checks pass and the upstream service responds.', log: 'INFO: payment health checks passed', note: 'No upstream payment failures are detected.' },
-  redis: { name: 'Redis cache', ref: 'DATA / 02', level: 'warning', status: 'Warning', summary: 'Memory usage is elevated, but cache operations still succeed.', log: 'WARN: memory utilization at 82%; evictions 0', note: 'This warning is plausible, but it does not explain checkout timeouts.' },
-  inventory: { name: 'Inventory service', ref: 'APP / 03', level: 'healthy', status: 'Healthy', summary: 'Inventory checks respond within the expected range.', log: 'INFO: reservation service responding', note: 'The available evidence does not point here.' },
-  postgres: { name: 'PostgreSQL', ref: 'DATA / 01', level: 'critical', status: 'Saturated', summary: 'Connection capacity is exhausted while checkout requests wait upstream.', log: 'FATAL: remaining connection slots exhausted', note: 'Idle database connections are accumulating after checkout requests.' },
-  observability: { name: 'Observability layer', ref: 'SIGNAL / 01', level: 'healthy', status: 'Recording', summary: 'Correlated traces and logs expose the checkout dependency chain.', log: 'TRACE: order → database acquisition: timeout', note: 'Evidence is available for investigation; this layer is not the fault.' },
+
+const components = {
+  workspace07: {
+    name: 'Workspace 07', ref: 'IDENTITY / 01',
+    open: { level: 'warning', status: 'Unscoped', summary: 'The retrying workspace reaches the app through a key shared with other customers.', log: 'REQUEST 48 · workspace=unknown', note: 'The application knows the workspace, but the upstream request path does not carry that identity.' },
+    guarded: { level: 'healthy', status: 'Identified', summary: 'Requests from this workspace carry a scoped identity into the gateway.', log: 'REQUEST 12 · workspace=07', note: 'A budget and access policy can now be evaluated for this workspace.' },
+    tripped: { level: 'warning', status: 'Limited', summary: 'The workspace keeps retrying after its illustrative budget is reached.', log: 'ATTEMPT 48 · workspace=07', note: 'Later requests are declined in this conceptual flow instead of being forwarded.' },
+  },
+  workspace12: {
+    name: 'Workspace 12', ref: 'IDENTITY / 02',
+    open: { level: 'warning', status: 'Unscoped', summary: 'Normal traffic shares the same upstream key as the retrying workspace.', log: 'REQUEST · workspace=unknown', note: 'Without separate identities, attribution and limits are difficult to isolate.' },
+    guarded: { level: 'healthy', status: 'Separate', summary: 'This workspace has its own identity and policy scope.', log: 'ALLOW · workspace=12', note: 'A problem in workspace 07 need not consume workspace 12’s allowance.' },
+    tripped: { level: 'healthy', status: 'Unaffected', summary: 'The illustrative limit applies to workspace 07, while this workspace remains within its own policy.', log: 'ALLOW · workspace=12', note: 'The isolation shown here is an intended design target to verify in staging.' },
+  },
+  app: {
+    name: 'Client application', ref: 'APP / 01',
+    open: { level: 'warning', status: 'Shared path', summary: 'The app forwards retries using one provider credential.', log: 'FORWARD · credential=shared', note: 'Application behavior can look normal while its cost exposure is hard to attribute.' },
+    guarded: { level: 'healthy', status: 'Scoped path', summary: 'The app passes a workspace identity to a gateway policy before the provider call.', log: 'FORWARD · workspace=07', note: 'The change is narrow, but failure behavior must still be tested.' },
+    tripped: { level: 'warning', status: 'Limit response', summary: 'The app receives a policy response for later requests and must handle it deliberately.', log: 'POLICY_LIMIT · workspace=07', note: 'A useful implementation avoids a blind retry loop after a limit response.' },
+  },
+  gateway: {
+    name: 'AI gateway', ref: 'CONTROL / 01',
+    open: { level: 'warning', status: 'Pass-through', summary: 'Requests are forwarded under one shared key without a workspace policy.', log: 'FORWARD 48/48 · scope=shared', note: 'The provider may answer normally while the app has little control over who is generating spend.' },
+    guarded: { level: 'healthy', status: 'Policy active', summary: 'A scoped key is checked against configured model access and usage policy before forwarding.', log: 'ALLOW 12/12 · scope=workspace-07', note: 'The policy is only useful when its identity and limit behavior are tested.' },
+    tripped: { level: 'critical', status: 'Limit reached', summary: 'The illustrative budget check declines later requests from workspace 07.', log: 'DECLINE 30/48 · scope=workspace-07', note: 'Exact enforcement and final cost depend on the chosen tool, pricing data and concurrent requests.' },
+  },
+  provider: {
+    name: 'Model provider', ref: 'UPSTREAM / 01',
+    open: { level: 'healthy', status: 'Responding', summary: 'All 48 synthetic requests reach the upstream provider.', log: 'RECEIVE 48 · shared credential', note: 'The provider is working; the missing boundary is in the request path before it.' },
+    guarded: { level: 'healthy', status: 'Responding', summary: 'Requests that pass policy reach the provider.', log: 'RECEIVE 12 · scoped traffic', note: 'Model responses are separate from the gateway’s access and budget checks.' },
+    tripped: { level: 'healthy', status: 'Responding', summary: 'Only forwarded requests reach the provider in this illustrative state.', log: 'RECEIVE 18 · later calls declined', note: 'The provider remains healthy; the control point declines additional traffic.' },
+  },
+  ledger: {
+    name: 'Usage ledger', ref: 'SIGNAL / 01',
+    open: { level: 'warning', status: 'Unattributed', summary: 'Spend appears under a shared credential rather than a named workspace.', log: 'USAGE · owner=unknown', note: 'A bill alone is not enough to identify which product path generated it.' },
+    guarded: { level: 'healthy', status: 'Attributed', summary: 'Allowed requests are associated with workspace 07 in the usage record.', log: 'USAGE · owner=workspace-07', note: 'Cost calculation and provider invoices should be reconciled for the actual stack.' },
+    tripped: { level: 'warning', status: 'Event recorded', summary: 'The illustrative ledger records usage and a limit event for workspace 07.', log: 'LIMIT_EVENT · owner=workspace-07', note: 'A useful record links the event to the owner, policy and time.' },
+  },
+  operator: {
+    name: 'Operator view', ref: 'SIGNAL / 02',
+    open: { level: 'warning', status: 'Low signal', summary: 'An operator sees overall usage but cannot quickly isolate the retrying workspace.', log: 'ALERT · no scoped owner', note: 'The missing context delays a targeted response.' },
+    guarded: { level: 'healthy', status: 'Visible', summary: 'Workspace attribution and policy state are available to inspect.', log: 'POLICY_OK · workspace=07', note: 'Alerts should be tuned to what a real operator can act on.' },
+    tripped: { level: 'warning', status: 'Attention', summary: 'The limit event gives the operator a specific workspace and policy to investigate.', log: 'ALERT · limit reached · workspace=07', note: 'This page simulates an event; real alert delivery is defined and tested per project.' },
+  },
 };
-const baselineLogs = {
-  traffic: 'INFO: checkout success within baseline', gateway: 'INFO: route latency within baseline', order: 'INFO: database connections returned to pool', payment: 'INFO: payment health checks passed', redis: 'INFO: cache operations successful', inventory: 'INFO: inventory reservations successful', postgres: 'INFO: active connections 18/100', observability: 'INFO: baseline traces recorded',
-};
-const recoveryLogs = {
-  traffic: 'INFO: checkout success restored', gateway: 'INFO: upstream latency normalized', order: 'INFO: connection lifecycle corrected', payment: 'INFO: payment health checks passed', redis: 'INFO: cache operations successful', inventory: 'INFO: inventory reservations successful', postgres: 'INFO: active connections 24/100', observability: 'VERIFY: checkout and order integrity checks passed',
-};
+
 const serviceNodes = [...document.querySelectorAll('.service-node')];
 const stateButtons = [...document.querySelectorAll('.state-buttons button')];
-let currentState = 'incident';
-let selectedService = 'postgres';
+let currentState = 'open';
+let selectedService = 'gateway';
 
 function renderEvidence() {
-  const incident = incidentEvidence[selectedService];
-  const evidence = currentState === 'incident' ? incident : {
-    ...incident,
-    level: 'healthy',
-    status: currentState === 'healthy' ? 'Healthy' : 'Recovered',
-    summary: currentState === 'healthy' ? 'This component is within its illustrative baseline range.' : 'This component has returned to an illustrative stable state.',
-    log: currentState === 'healthy' ? baselineLogs[selectedService] : recoveryLogs[selectedService],
-    note: currentState === 'healthy' ? 'No controlled fault has been introduced in this state.' : 'Recovery status is illustrative and depends on defined acceptance checks.',
-  };
-  document.querySelector('#evidence-ref').textContent = evidence.ref;
-  document.querySelector('#evidence-name').textContent = evidence.name;
+  const component = components[selectedService];
+  const evidence = component[currentState];
+  document.querySelector('#evidence-ref').textContent = component.ref;
+  document.querySelector('#evidence-name').textContent = component.name;
   const status = document.querySelector('#evidence-status');
   status.textContent = evidence.status;
   status.dataset.level = evidence.level;
@@ -110,21 +132,20 @@ function renderEvidence() {
     const chosen = node.dataset.service === selectedService;
     node.classList.toggle('is-selected', chosen);
     node.setAttribute('aria-pressed', String(chosen));
-    node.setAttribute('aria-label', `Inspect ${incidentEvidence[node.dataset.service].name}, ${currentState === 'incident' ? incidentEvidence[node.dataset.service].status : currentState === 'healthy' ? 'healthy' : 'recovered'}`);
+    node.setAttribute('aria-label', `Inspect ${components[node.dataset.service].name}, ${components[node.dataset.service][currentState].status}`);
   }
 }
 
-function selectService(service) {
-  if (!incidentEvidence[service]) return;
-  selectedService = service;
-  renderEvidence();
-}
 for (const node of serviceNodes) {
-  node.addEventListener('click', () => selectService(node.dataset.service));
+  const select = () => {
+    selectedService = node.dataset.service;
+    renderEvidence();
+  };
+  node.addEventListener('click', select);
   node.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      selectService(node.dataset.service);
+      select();
     }
   });
 }
@@ -133,18 +154,16 @@ function setState(state) {
   if (!labStates[state]) return;
   currentState = state;
   const metrics = labStates[state];
-  document.querySelector('#metric-error').textContent = metrics.error;
-  document.querySelector('#metric-latency').textContent = metrics.latency;
-  document.querySelector('#metric-connections').textContent = metrics.connections;
-  document.querySelector('#metric-verifier').textContent = metrics.verifier;
+  document.querySelector('#metric-attempted').textContent = metrics.attempted;
+  document.querySelector('#metric-forwarded').textContent = metrics.forwarded;
+  document.querySelector('#metric-attribution').textContent = metrics.attribution;
+  document.querySelector('#metric-policy').textContent = metrics.policy;
   for (const button of stateButtons) button.setAttribute('aria-pressed', String(button.dataset.state === state));
-  for (const node of serviceNodes) node.dataset.status = state === 'incident' ? incidentEvidence[node.dataset.service].level : 'healthy';
+  for (const node of serviceNodes) node.dataset.status = components[node.dataset.service][state].level;
   const causeButton = document.querySelector('#reveal-cause');
-  const causePanel = document.querySelector('#cause-panel');
-  causeButton.disabled = state !== 'incident';
   causeButton.setAttribute('aria-expanded', 'false');
   causeButton.querySelector('span').textContent = '+';
-  causePanel.hidden = true;
+  document.querySelector('#cause-panel').hidden = true;
   renderEvidence();
 }
 for (const button of stateButtons) button.addEventListener('click', () => setState(button.dataset.state));
@@ -156,5 +175,5 @@ document.querySelector('#reveal-cause')?.addEventListener('click', (event) => {
   button.querySelector('span').textContent = expanded ? '−' : '+';
   panel.hidden = !expanded;
 });
-setState('incident');
-if (window.matchMedia('(max-width: 700px)').matches) document.querySelector('.diagram-scroll').scrollLeft = 220;
+setState('open');
+if (window.matchMedia('(max-width: 700px)').matches) document.querySelector('.diagram-scroll').scrollLeft = 210;
