@@ -186,7 +186,7 @@ export async function scanPublicWebsite(input: string, fetcher: typeof fetch = f
       if (missing.length) add(findings, `URL-COOKIE-${index}`, 'Cookie security flags are missing', 'Medium', `A response cookie is missing ${missing.join(', ')}.`, `Set-Cookie #${index + 1}: flag names only; value withheld.`, ['SOC 2', 'HIPAA'], 'Set Secure, HttpOnly and an appropriate SameSite attribute on sensitive cookies.', 8);
       else protectedItems.push('A response cookie has Secure, HttpOnly and SameSite attributes.');
     }
-    if (!/<a\b[^>]*href\s*=\s*["'][^"']*(?:privacy|security)[^"']*["']/i.test(html)) {
+    if (!/<a\b[^>]*href\s*=\s*["'][^"']*(?:privacy|security\.txt|security-policy)[^"']*["']/i.test(html)) {
       add(findings, 'URL-LINKS', 'Privacy or security link not found', 'Low', 'The fetched HTML did not expose a clear privacy or security link.', 'No matching link in the fetched HTML.', ['SOC 2', 'EU AI Act'], 'Add a visible privacy or security information link where appropriate.', 3);
     } else protectedItems.push('A privacy or security link appears in the HTML.');
     for (const [index, token] of secretIndicators(html).entries()) {

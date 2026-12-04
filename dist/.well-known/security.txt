@@ -1,0 +1,4 @@
+Contact: mailto:vaibhav.patil@source-bridge.in
+Expires: 2027-12-05T00:00:00Z
+Canonical: https://source-bridge.in/.well-known/security.txt
+Preferred-Languages: en
