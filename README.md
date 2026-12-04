@@ -1,23 +1,30 @@
 # SourceBridge website
 
-SourceBridge is an independent AI infrastructure engineering business. This repository contains its single-page website and a clearly labelled conceptual request-path demonstration.
+SourceBridge presents AI security, compliance readiness and DevOps engineering. The website keeps its original editorial specification design and includes a conceptual three-state topology plus a preliminary, three-mode security check.
 
-The site is plain HTML, CSS, SVG, and JavaScript. Its complete production output is in [`dist/`](dist/); no package install, type check, or framework build is required. The site has no backend, database, or paid runtime dependency.
+## Production deployment
 
-## Cloudflare Pages Git deployment
+`source-bridge.in` is currently connected to **Cloudflare Workers Builds**. It serves static files from `dist/` and routes `/api/scan` through `src/worker.ts`. `wrangler.jsonc` declares both. The browser bundle `dist/scanner.js` is checked in because the current Cloudflare build configuration has previously deployed committed `dist/` files without running a frontend build. Run `npm run build` before committing changes to the scanner.
 
-Connect this repository to Cloudflare Pages using these settings:
+The requested Cloudflare Pages Function is also available at `functions/api/scan.ts`; it uses the same `src/lib/urlScanner.ts` handler. For a separate Pages Git deployment, use repository root, build command `npm run build`, and output directory `dist`. Cloudflare dashboard Direct Upload does not deploy Pages Functions.
 
-| Setting | Value |
-| --- | --- |
-| Production branch | `main` |
-| Framework preset | None |
-| Root directory | Repository root |
-| Build command | `exit 0` |
-| Build output directory | `dist` |
+## Local development and verification
 
-The `dist/` directory includes `index.html`, original SVG graphics, an Open Graph image, locally hosted fonts, CSS, JavaScript, `robots.txt`, and `sitemap.xml`. Keep the build output directory set to `dist` so `index.html` is served from the site root.
+```sh
+npm ci
+npm run build
+npm test
+npx wrangler dev
+```
 
-The single-page sitemap is at `https://source-bridge.in/sitemap.xml` and is advertised in `robots.txt`. Update its `<lastmod>` date only when the page's main content or structured data changes substantially.
+`wrangler dev` serves the **current Workers deployment shape**, including `/api/scan`. To test the Pages-compatible function instead, stop that server and run:
 
-Font license texts are in `dist/assets/fonts/`. Change the contact address in the single `CONTACT_EMAIL` constant in `dist/script.js` after confirming the mailbox is operational. The review CTA uses `mailto:` and there is a copy-email fallback.
+```sh
+npx wrangler pages dev dist
+```
+
+The site is plain HTML and CSS with a small bundled TypeScript scanner. `src/lib/localScanner.ts` is a deterministic browser-only analyzer. Local files, ZIP contents, pasted text and public GitHub file contents are analyzed in the visitor's browser; SourceBridge does not receive those files. The URL mode sends a URL and permission confirmation to `/api/scan`, which performs a passive public-page check with an 8-second timeout and 500KB HTML cap. It validates URL and redirect hosts, checks public DNS answers, rejects private address ranges, and never returns full credential matches. DNS can change between the preflight and the fetch, so this check is a protective layer rather than a guarantee against every DNS rebinding scenario.
+
+The result is a preliminary triage signal, not a penetration test, legal opinion, or SOC 2, HIPAA or EU AI Act certification. OWASP and framework tags show related topics. The fictional sample reports and topology states are labelled as such.
+
+The sitemap is at `https://source-bridge.in/sitemap.xml` and is listed in `robots.txt`. Font licences are in `dist/assets/fonts/`. Confirm the mailbox before changing `CONTACT_EMAIL` in `dist/script.js`; static HTML mail links should be updated at the same time.

@@ -1,6 +1,6 @@
 const CONTACT_EMAIL = "vaibhav.patil@source-bridge.in";
-const REVIEW_SUBJECT = "SourceBridge — AI Infrastructure Review";
-const reviewBody = "Hello SourceBridge,\r\n\r\nI would like to discuss an AI infrastructure review.\r\n\r\nApp and hosting stack:\r\nModel provider(s):\r\nMain concern (spend, access, or visibility):\r\nPreferred timeline:\r\n\r\n";
+const REVIEW_SUBJECT = "SourceBridge — AI Security Audit";
+const reviewBody = "Hello SourceBridge,\r\n\r\nI would like to discuss an AI security audit or a 15-minute fix walkthrough.\r\n\r\nApp and hosting stack:\r\nModel provider(s):\r\nMain concern (security, compliance evidence, tools, or spend):\r\nPreferred timeline:\r\n\r\n";
 
 for (const element of document.querySelectorAll('[data-contact-email]')) element.textContent = CONTACT_EMAIL;
 for (const link of document.querySelectorAll('[data-contact-link]')) {
@@ -62,53 +62,53 @@ document.addEventListener('click', (event) => {
 });
 
 const labStates = {
-  open: { attempted: '48', forwarded: '48 / 48', attribution: 'Shared key', policy: 'None' },
-  guarded: { attempted: '12', forwarded: '12 / 12', attribution: 'Workspace 07', policy: 'Within limit' },
-  tripped: { attempted: '48', forwarded: '18 / 48', attribution: 'Workspace 07', policy: 'Limit hit' },
+  open: { attempted: 'Shared', forwarded: 'Raw', attribution: 'Broad', policy: 'None' },
+  threat: { attempted: 'Exposed', forwarded: 'At risk', attribution: 'Misused', policy: 'Draining' },
+  hardened: { attempted: 'Scoped', forwarded: 'Reviewed', attribution: 'Approved', policy: 'Capped' },
 };
 
 const components = {
   workspace07: {
-    name: 'Workspace 07', ref: 'IDENTITY / 01',
-    open: { level: 'warning', status: 'Unscoped', summary: 'The retrying workspace reaches the app through a key shared with other customers.', log: 'REQUEST 48 · workspace=unknown', note: 'The application knows the workspace, but the upstream request path does not carry that identity.' },
-    guarded: { level: 'healthy', status: 'Identified', summary: 'Requests from this workspace carry a scoped identity into the gateway.', log: 'REQUEST 12 · workspace=07', note: 'A budget and access policy can now be evaluated for this workspace.' },
-    tripped: { level: 'warning', status: 'Limited', summary: 'The workspace keeps retrying after its illustrative budget is reached.', log: 'ATTEMPT 48 · workspace=07', note: 'Later requests are declined in this conceptual flow instead of being forwarded.' },
+    name: 'User input', ref: 'INPUT / 01',
+    open: { level: 'warning', status: 'Untrusted', summary: 'Customer text reaches the AI app without a clearly defined instruction boundary.', log: 'INPUT · trust=unclassified', note: 'The app needs a separate path for user content and system instructions.' },
+    threat: { level: 'critical', status: 'Prompt injection', summary: 'An attacker places instructions in lower-trust input and tries to redirect the agent.', log: 'ATTEMPT · override system intent', note: 'This is an illustrative attack path, not a live exploit.' },
+    hardened: { level: 'healthy', status: 'Separated', summary: 'The app keeps user text in its own role and tests adversarial cases before release.', log: 'CHECK · untrusted input boundary', note: 'No prompt boundary is perfect; monitor and test the actual workflow.' },
   },
   workspace12: {
-    name: 'Workspace 12', ref: 'IDENTITY / 02',
-    open: { level: 'warning', status: 'Unscoped', summary: 'Normal traffic shares the same upstream key as the retrying workspace.', log: 'REQUEST · workspace=unknown', note: 'Without separate identities, attribution and limits are difficult to isolate.' },
-    guarded: { level: 'healthy', status: 'Separate', summary: 'This workspace has its own identity and policy scope.', log: 'ALLOW · workspace=12', note: 'A problem in workspace 07 need not consume workspace 12’s allowance.' },
-    tripped: { level: 'healthy', status: 'Unaffected', summary: 'The illustrative limit applies to workspace 07, while this workspace remains within its own policy.', log: 'ALLOW · workspace=12', note: 'The isolation shown here is an intended design target to verify in staging.' },
+    name: 'MCP tool', ref: 'TOOL / 02',
+    open: { level: 'warning', status: 'Overpowered', summary: 'A tool can run shell or write operations beyond what the task requires.', log: 'TOOL · shell/write enabled', note: 'Capabilities should be explicit, narrow and reviewable.' },
+    threat: { level: 'critical', status: 'Tool misuse', summary: 'A redirected agent attempts to use a legitimate tool for an unintended action.', log: 'ATTEMPT · tool action outside scope', note: 'Tool misuse can amplify a prompt-injection attempt.' },
+    hardened: { level: 'healthy', status: 'Least privilege', summary: 'Tools are allowlisted by action and resource; consequential operations require approval.', log: 'DENY · action outside allowlist', note: 'Enforce permission at the tool boundary, not only in a prompt.' },
   },
   app: {
-    name: 'Client application', ref: 'APP / 01',
-    open: { level: 'warning', status: 'Shared path', summary: 'The app forwards retries using one provider credential.', log: 'FORWARD · credential=shared', note: 'Application behavior can look normal while its cost exposure is hard to attribute.' },
-    guarded: { level: 'healthy', status: 'Scoped path', summary: 'The app passes a workspace identity to a gateway policy before the provider call.', log: 'FORWARD · workspace=07', note: 'The change is narrow, but failure behavior must still be tested.' },
-    tripped: { level: 'warning', status: 'Limit response', summary: 'The app receives a policy response for later requests and must handle it deliberately.', log: 'POLICY_LIMIT · workspace=07', note: 'A useful implementation avoids a blind retry loop after a limit response.' },
+    name: 'AI application', ref: 'APP / 01',
+    open: { level: 'warning', status: 'Direct path', summary: 'The application sends prompts and tool calls with limited separation or ownership.', log: 'REQUEST · key=shared', note: 'A working feature can still lack operating controls.' },
+    threat: { level: 'critical', status: 'Trust crossed', summary: 'Prompt injection, unmasked data and tool invocation converge in one request path.', log: 'ALERT · prompt/data/tool boundary', note: 'Trace the full path before deciding where to intervene.' },
+    hardened: { level: 'healthy', status: 'Bounded path', summary: 'The app sends scoped identity, separates roles and handles policy denials deliberately.', log: 'REQUEST · tenant=scoped', note: 'Application behavior should be verified in staging.' },
   },
   gateway: {
     name: 'AI gateway', ref: 'CONTROL / 01',
-    open: { level: 'warning', status: 'Pass-through', summary: 'Requests are forwarded under one shared key without a workspace policy.', log: 'FORWARD 48/48 · scope=shared', note: 'The provider may answer normally while the app has little control over who is generating spend.' },
-    guarded: { level: 'healthy', status: 'Policy active', summary: 'A scoped key is checked against configured model access and usage policy before forwarding.', log: 'ALLOW 12/12 · scope=workspace-07', note: 'The policy is only useful when its identity and limit behavior are tested.' },
-    tripped: { level: 'critical', status: 'Limit reached', summary: 'The illustrative budget check declines later requests from workspace 07.', log: 'DECLINE 30/48 · scope=workspace-07', note: 'Exact enforcement and final cost depend on the chosen tool, pricing data and concurrent requests.' },
+    open: { level: 'warning', status: 'No policy', summary: 'Requests reach the model through a shared provider key without tenant policy.', log: 'FORWARD · tenant=unknown', note: 'A working model response does not establish a safe request boundary.' },
+    threat: { level: 'critical', status: 'Spend unbounded', summary: 'Repeated or abusive calls can accumulate cost without a tenant-level limit.', log: 'BURST · owner=unknown', note: 'Provider billing may continue even while application traffic looks healthy.' },
+    hardened: { level: 'healthy', status: 'Policy active', summary: 'A self-hosted gateway checks virtual key scope, model access, rate and budget policy before forwarding.', log: 'POLICY · tenant scoped', note: 'Spend caps and fallback behavior must be tested; no tool guarantees an exact final bill.' },
   },
   provider: {
     name: 'Model provider', ref: 'UPSTREAM / 01',
-    open: { level: 'healthy', status: 'Responding', summary: 'All 48 synthetic requests reach the upstream provider.', log: 'RECEIVE 48 · shared credential', note: 'The provider is working; the missing boundary is in the request path before it.' },
-    guarded: { level: 'healthy', status: 'Responding', summary: 'Requests that pass policy reach the provider.', log: 'RECEIVE 12 · scoped traffic', note: 'Model responses are separate from the gateway’s access and budget checks.' },
-    tripped: { level: 'healthy', status: 'Responding', summary: 'Only forwarded requests reach the provider in this illustrative state.', log: 'RECEIVE 18 · later calls declined', note: 'The provider remains healthy; the control point declines additional traffic.' },
+    open: { level: 'healthy', status: 'Responding', summary: 'The provider answers requests, including calls the app has not attributed to a tenant.', log: 'MODEL · request accepted', note: 'Upstream health says little about request authorization.' },
+    threat: { level: 'warning', status: 'Drained', summary: 'The model processes the illustrative burst and cost rises.', log: 'USAGE · burst continued', note: 'This state is synthetic and carries no savings estimate.' },
+    hardened: { level: 'healthy', status: 'Scoped calls', summary: 'Only requests that pass policy reach the selected model route.', log: 'MODEL · allowed route', note: 'Provider behavior and invoices still need reconciliation.' },
   },
   ledger: {
-    name: 'Usage ledger', ref: 'SIGNAL / 01',
-    open: { level: 'warning', status: 'Unattributed', summary: 'Spend appears under a shared credential rather than a named workspace.', log: 'USAGE · owner=unknown', note: 'A bill alone is not enough to identify which product path generated it.' },
-    guarded: { level: 'healthy', status: 'Attributed', summary: 'Allowed requests are associated with workspace 07 in the usage record.', log: 'USAGE · owner=workspace-07', note: 'Cost calculation and provider invoices should be reconciled for the actual stack.' },
-    tripped: { level: 'warning', status: 'Event recorded', summary: 'The illustrative ledger records usage and a limit event for workspace 07.', log: 'LIMIT_EVENT · owner=workspace-07', note: 'A useful record links the event to the owner, policy and time.' },
+    name: 'PII boundary', ref: 'DATA / 01',
+    open: { level: 'warning', status: 'Unmasked', summary: 'Personal data may be included in prompts before the model call.', log: 'DATA · pre-call review absent', note: 'Identify fields and lawful handling requirements for the actual app.' },
+    threat: { level: 'critical', status: 'Data leak path', summary: 'A prompt or tool response can carry sensitive information across an unintended boundary.', log: 'RISK · sensitive field in context', note: 'A regex scan alone cannot determine whether data was disclosed.' },
+    hardened: { level: 'healthy', status: 'Reviewed', summary: 'A configured pre-call filter minimizes or redacts selected fields, with test cases for misses.', log: 'FILTER · pre-call decision', note: 'Presidio and similar tools require tuning; human review remains important.' },
   },
   operator: {
-    name: 'Operator view', ref: 'SIGNAL / 02',
-    open: { level: 'warning', status: 'Low signal', summary: 'An operator sees overall usage but cannot quickly isolate the retrying workspace.', log: 'ALERT · no scoped owner', note: 'The missing context delays a targeted response.' },
-    guarded: { level: 'healthy', status: 'Visible', summary: 'Workspace attribution and policy state are available to inspect.', log: 'POLICY_OK · workspace=07', note: 'Alerts should be tuned to what a real operator can act on.' },
-    tripped: { level: 'warning', status: 'Attention', summary: 'The limit event gives the operator a specific workspace and policy to investigate.', log: 'ALERT · limit reached · workspace=07', note: 'This page simulates an event; real alert delivery is defined and tested per project.' },
+    name: 'Audit evidence', ref: 'SIGNAL / 01',
+    open: { level: 'warning', status: 'Thin record', summary: 'The team has little evidence of who called what, when, and under which policy.', log: 'EVENT · owner unknown', note: 'Store only necessary audit fields and restrict access.' },
+    threat: { level: 'warning', status: 'Hard to explain', summary: 'A buyer asks for a data path and recent events, but the system cannot reconstruct the sequence.', log: 'REVIEW · evidence incomplete', note: 'The gap is operational as well as commercial.' },
+    hardened: { level: 'healthy', status: 'Traceable', summary: 'Scoped events, release-test results and architecture notes support a security review.', log: 'EVENT · policy + owner + time', note: 'Evidence supports review; it is not proof of SOC 2, HIPAA or EU AI Act compliance.' },
   },
 };
 
