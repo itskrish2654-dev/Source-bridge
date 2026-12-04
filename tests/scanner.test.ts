@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parsePublicUrl, handleScanRequest } from '../src/lib/urlScanner.ts';
 import { scanAnswers, scanLocalFiles } from '../src/lib/localScanner.ts';
+import worker from '../src/worker.ts';
 
 const dns = (input: RequestInfo | URL) => {
   const url = new URL(String(input));
@@ -111,6 +112,31 @@ test('DNS preflight rejects hostnames pointing at private addresses', async () =
   }), fetcher);
   assert.equal(response.status, 422);
   assert.equal(pageCalls, 0);
+});
+
+test('production Worker scans its own static assets without self-fetching', async () => {
+  const originalFetch = globalThis.fetch;
+  let assetCalls = 0;
+  let globalPageCalls = 0;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const response = dns(input);
+    if (response) return response;
+    globalPageCalls++;
+    throw new Error('Worker must not fetch its own hostname globally');
+  }) as typeof fetch;
+  try {
+    const response = await worker.fetch(new Request('https://source-bridge.in/api/scan', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ url: 'https://source-bridge.in/', authorized: true }),
+    }), { ASSETS: { async fetch(request: Request) {
+      assetCalls++;
+      if (new URL(request.url).pathname === '/.well-known/security.txt') return new Response('', { status: 404 });
+      return new Response('<html><a href="/privacy">Privacy</a></html>', { headers: { 'content-type': 'text/html' } });
+    } } });
+    assert.equal(response.status, 200);
+    assert.equal(assetCalls, 2);
+    assert.equal(globalPageCalls, 0);
+  } finally { globalThis.fetch = originalFetch; }
 });
 
 test('local analyzer catches key, MCP and prompt issues without echoing secrets', () => {
