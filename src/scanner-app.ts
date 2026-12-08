@@ -1,6 +1,7 @@
 import { unzipSync } from 'fflate';
 import { scanAnswers, scanLocalFiles, type Answer, type ScanFile } from './lib/localScanner.ts';
 import { createReport, type Finding, type ScanReport } from './lib/report.ts';
+import { normalizePublicUrlInput } from './lib/urlInput.ts';
 
 const $ = <T extends Element = HTMLElement>(selector: string): T => {
   const element = document.querySelector<T>(selector);
@@ -115,21 +116,31 @@ urlForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!urlForm.reportValidity()) return;
   const button = $<HTMLButtonElement>('#url-scan-button');
+  const input = $<HTMLInputElement>('#scan-url');
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12_000);
   button.disabled = true;
   status('#url-scan-status', 'Checking public page headers and HTML…');
   try {
+    const url = normalizePublicUrlInput(input.value);
+    input.value = url;
     const response = await fetch('/api/scan', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: $<HTMLInputElement>('#scan-url').value.trim(), authorized: $<HTMLInputElement>('#scan-consent').checked }),
+      body: JSON.stringify({ url, authorized: $<HTMLInputElement>('#scan-consent').checked }),
+      signal: controller.signal,
     });
-    const data: ScanReport | { error: string } = await response.json();
-    if (!response.ok || 'error' in data) throw new Error('error' in data ? data.error : 'The scan could not finish.');
-    showReport(data);
+    let data: unknown;
+    try { data = await response.json(); }
+    catch { throw new Error(`Scanner service returned HTTP ${response.status}. Please try again.`); }
+    if (!data || typeof data !== 'object') throw new Error('Scanner service returned an invalid response. Please try again.');
+    const serviceError = 'error' in data && typeof data.error === 'string' ? data.error : null;
+    if (!response.ok || serviceError) throw new Error(serviceError ?? `Scanner service returned HTTP ${response.status}. Please try again.`);
+    showReport(data as ScanReport);
     status('#url-scan-status', 'Public page check complete.');
   } catch (error) {
-    status('#url-scan-status', error instanceof Error ? error.message : 'The check could not finish.');
-  } finally { button.disabled = false; }
+    status('#url-scan-status', controller.signal.aborted ? 'The check took too long. Please try again.' : error instanceof Error ? error.message : 'The check could not finish. Please try again.');
+  } finally { clearTimeout(timeout); button.disabled = false; }
 });
 
 $('#sample-report').addEventListener('click', () => {

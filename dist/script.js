@@ -42,6 +42,49 @@ document.querySelector('#copy-email')?.addEventListener('click', async () => {
   status.textContent = copied ? 'Copied ✓' : 'Select the email address above to copy.';
 });
 
+const proofTabs = [...document.querySelectorAll('.proof-tabs [role="tab"]')];
+let demoChecked = false;
+async function loadGatewayDemo() {
+  if (demoChecked) return;
+  demoChecked = true;
+  const stage = document.querySelector('#proof-video-stage');
+  try {
+    const response = await fetch('/demos/manifest.json');
+    if (!response.ok || !(await response.json()).available) return;
+    const video = document.createElement('video');
+    video.controls = true;
+    video.preload = 'none';
+    video.playsInline = true;
+    video.poster = '/assets/gateway-budget-cap-poster.svg';
+    video.src = '/demos/gateway-budget-cap.mp4';
+    video.setAttribute('aria-label', 'LiteLLM gateway budget cap walkthrough');
+    stage.replaceChildren(video);
+  } catch {
+    // Keep the written fallback when the optional demo is unavailable.
+  }
+}
+function selectProofTab(tab) {
+  for (const button of proofTabs) {
+    const selected = button === tab;
+    button.setAttribute('aria-selected', String(selected));
+    button.tabIndex = selected ? 0 : -1;
+    document.querySelector(`#${button.getAttribute('aria-controls')}`).hidden = !selected;
+  }
+  if (tab.id === 'proof-tab-video') void loadGatewayDemo();
+}
+for (const [index, tab] of proofTabs.entries()) {
+  tab.addEventListener('click', () => selectProofTab(tab));
+  tab.addEventListener('keydown', (event) => {
+    const next = event.key === 'ArrowRight' ? (index + 1) % proofTabs.length :
+      event.key === 'ArrowLeft' ? (index + proofTabs.length - 1) % proofTabs.length :
+      event.key === 'Home' ? 0 : event.key === 'End' ? proofTabs.length - 1 : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    selectProofTab(proofTabs[next]);
+    proofTabs[next].focus();
+  });
+}
+
 const menuButton = document.querySelector('.menu-toggle');
 const navigation = document.querySelector('#primary-nav');
 const setMenuOpen = (open) => {
@@ -176,4 +219,3 @@ document.querySelector('#reveal-cause')?.addEventListener('click', (event) => {
   panel.hidden = !expanded;
 });
 setState('open');
-if (window.matchMedia('(max-width: 700px)').matches) document.querySelector('.diagram-scroll').scrollLeft = 210;

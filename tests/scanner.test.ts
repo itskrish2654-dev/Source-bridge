@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { parsePublicUrl, handleScanRequest } from '../src/lib/urlScanner.ts';
 import { scanAnswers, scanLocalFiles } from '../src/lib/localScanner.ts';
 import worker from '../src/worker.ts';
+import { normalizePublicUrlInput } from '../src/lib/urlInput.ts';
 
 const dns = (input: RequestInfo | URL) => {
   const url = new URL(String(input));
@@ -20,6 +21,22 @@ test('public URL validation rejects local targets and URL tricks', () => {
     'file:///etc/passwd', 'https://user:pass@example.com/', 'https://example.com:8443/',
   ]) assert.throws(() => parsePublicUrl(input), input);
   assert.equal(parsePublicUrl('https://example.com/path?token=secret#section').toString(), 'https://example.com/path');
+  assert.equal(normalizePublicUrlInput('  example.com/path  '), 'https://example.com/path');
+  assert.equal(parsePublicUrl('  source-bridge.in  ').toString(), 'https://source-bridge.in/');
+  assert.throws(() => normalizePublicUrlInput('ftp://example.com/'), /Only http/);
+});
+
+test('invalid and private URL requests return useful JSON errors', async () => {
+  for (const url of ['http://127.0.0.1/', 'javascript:alert(1)', 'localhost']) {
+    const response = await handleScanRequest(new Request('https://source-bridge.in/api/scan', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ url, authorized: true }),
+    }));
+    assert.equal(response.headers.get('content-type')?.includes('application/json'), true);
+    assert.ok(response.status >= 400 && response.status < 500);
+    const body = await response.json() as { error: string };
+    assert.ok(body.error.length > 10);
+  }
 });
 
 test('API requires permission and JSON before any outgoing request', async () => {

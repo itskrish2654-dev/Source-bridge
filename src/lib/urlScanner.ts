@@ -1,4 +1,5 @@
 import { createReport, maskSecret, type Finding, type ScanReport } from './report.ts';
+import { normalizePublicUrlInput } from './urlInput.ts';
 
 const MAX_HTML_BYTES = 500_000;
 const MAX_REQUEST_BYTES = 2_048;
@@ -12,9 +13,11 @@ export class ScanError extends Error {
 }
 
 export function parsePublicUrl(input: unknown): URL {
-  if (typeof input !== 'string' || !input || input.length > 2_000) throw new ScanError('Enter a public website URL under 2,000 characters.');
+  let normalized: string;
+  try { normalized = normalizePublicUrlInput(input); }
+  catch (error) { throw new ScanError(error instanceof Error ? error.message : 'Enter a public website URL.'); }
   let url: URL;
-  try { url = new URL(input); } catch { throw new ScanError('Enter a complete http:// or https:// URL.'); }
+  try { url = new URL(normalized); } catch { throw new ScanError('Enter a valid public website URL.'); }
   if (!['http:', 'https:'].includes(url.protocol)) throw new ScanError('Only http:// and https:// URLs can be checked.');
   if (url.username || url.password) throw new ScanError('URLs with embedded credentials cannot be checked.');
   if (url.port && !['80', '443'].includes(url.port)) throw new ScanError('Only standard web ports can be checked.');
