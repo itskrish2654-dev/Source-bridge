@@ -109,13 +109,43 @@ test('HTTP to HTTPS redirect is accepted and security.txt GET fallback works', a
   assert.deepEqual(methods, ['HEAD', 'GET']);
 });
 
-test('URL scan stops reading after 500KB', async () => {
-  const fetcher = (async (input: RequestInfo | URL) => dns(input) ?? new Response('x'.repeat(500_001), { headers: { 'content-type': 'text/html' } })) as typeof fetch;
+test('URL scan reports on the first 512 KiB of a larger page and cancels the rest', async () => {
+  const key = ['sk', 'ABCDEFGHIJKLMNOPQRSTUV123456'].join('-');
+  const encoder = new TextEncoder();
+  let chunksRead = 0;
+  let cancelled = false;
+  const html = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      const content = chunksRead++ === 0
+        ? `<html><a href="/privacy">Privacy</a><script>${key}</script>${'x'.repeat(300_000)}`
+        : 'y'.repeat(300_000);
+      controller.enqueue(encoder.encode(content));
+    },
+    cancel() { cancelled = true; },
+  }, { highWaterMark: 0 });
+  const fetcher = (async (input: RequestInfo | URL) => {
+    const dnsResponse = dns(input); if (dnsResponse) return dnsResponse;
+    if (String(input).endsWith('/.well-known/security.txt')) return new Response('', { status: 200 });
+    return new Response(html, { headers: {
+      'content-type': 'text/html', 'content-length': '900000',
+      'content-security-policy': "default-src 'self'",
+      'set-cookie': 'sid=example; Secure; HttpOnly; SameSite=Lax',
+    } });
+  }) as typeof fetch;
   const response = await handleScanRequest(new Request('https://source-bridge.in/api/scan', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ url: 'https://example.com/', authorized: true }),
   }), fetcher);
-  assert.equal(response.status, 413);
+  assert.equal(response.status, 200);
+  const report = await response.json() as { findings: { title: string }[]; protected: string[] };
+  assert.ok(report.findings.some((finding) => finding.title === 'OpenAI-style key visible in HTML'));
+  assert.ok(!JSON.stringify(report).includes(key));
+  assert.ok(report.protected.some((item) => item.includes('content-security-policy')));
+  assert.ok(report.protected.some((item) => item.includes('privacy or security link')));
+  assert.ok(report.protected.some((item) => item.includes('security.txt')));
+  assert.ok(report.protected.some((item) => item.includes('Secure, HttpOnly and SameSite')));
+  assert.equal(chunksRead, 2);
+  assert.equal(cancelled, true);
 });
 
 test('DNS preflight rejects hostnames pointing at private addresses', async () => {

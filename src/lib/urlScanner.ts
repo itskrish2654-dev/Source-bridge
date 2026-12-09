@@ -1,7 +1,7 @@
 import { createReport, maskSecret, type Finding, type ScanReport } from './report.ts';
 import { normalizePublicUrlInput } from './urlInput.ts';
 
-const MAX_HTML_BYTES = 500_000;
+const MAX_HTML_BYTES = 512 * 1024;
 const MAX_REQUEST_BYTES = 2_048;
 const SCAN_TIMEOUT_MS = 8_000;
 const BLOCKED_SUFFIXES = ['.local', '.internal', '.localhost', '.test', '.invalid', '.example', '.onion'];
@@ -101,6 +101,28 @@ async function limitedText(stream: ReadableStream<Uint8Array> | null, limit: num
   }
 }
 
+async function htmlPrefix(stream: ReadableStream<Uint8Array> | null): Promise<string> {
+  if (!stream) return '';
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (size < MAX_HTML_BYTES) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = value.subarray(0, MAX_HTML_BYTES - size);
+      chunks.push(chunk);
+      size += chunk.byteLength;
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return new TextDecoder().decode(bytes, { stream: false });
+}
+
 async function fetchPage(start: URL, fetcher: typeof fetch, signal: AbortSignal): Promise<{ response: Response; finalUrl: URL }> {
   let current = start;
   for (let hop = 0; hop <= 3; hop++) {
@@ -158,7 +180,7 @@ export async function scanPublicWebsite(input: string, fetcher: typeof fetch = f
     if (!response.ok) throw new ScanError(`The website returned HTTP ${response.status}.`, 422);
     const contentType = response.headers.get('content-type') ?? '';
     if (contentType && !/html|xhtml/i.test(contentType)) throw new ScanError('The URL did not return an HTML page.', 422);
-    const html = await limitedText(response.body, MAX_HTML_BYTES);
+    const html = await htmlPrefix(response.body);
     const findings: Finding[] = [];
     const protectedItems: string[] = [];
     if (finalUrl.protocol === 'https:') protectedItems.push('The page was fetched over HTTPS.');

@@ -1,7 +1,8 @@
 import { handleScanRequest } from '../../src/lib/urlScanner.ts';
 import type { RateLimiter } from '../../src/lib/lead.ts';
 
-// Pages-compatible route. The current production deployment uses src/worker.ts.
+// Pages-compatible route. The shared scanner inspects the first 512 KiB of HTML;
+// the current production deployment uses the same handler through src/worker.ts.
 export async function onRequestPost(context: { request: Request; env: { SCAN_RATE_LIMITER?: RateLimiter } }): Promise<Response> {
   if (context.env.SCAN_RATE_LIMITER) {
     try {
