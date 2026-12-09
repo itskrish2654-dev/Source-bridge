@@ -15,6 +15,9 @@ export interface Finding {
 export interface ScanReport {
   mode: ScanMode;
   subject: string;
+  checkedAt?: string;
+  statusCode?: number;
+  durationMs?: number;
   score: number;
   grade: 'A' | 'B' | 'C' | 'D' | 'F';
   status: 'Limited Check Clear' | 'Needs Attention' | 'High Risk';

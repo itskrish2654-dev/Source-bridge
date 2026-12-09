@@ -173,6 +173,7 @@ function secretIndicators(html: string): { label: string; masked: string }[] {
 
 export async function scanPublicWebsite(input: string, fetcher: typeof fetch = fetch): Promise<ScanReport> {
   const start = parsePublicUrl(input);
+  const startedAt = Date.now();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), SCAN_TIMEOUT_MS);
   try {
@@ -234,7 +235,11 @@ export async function scanPublicWebsite(input: string, fetcher: typeof fetch = f
       clearTimeout(securityTimeout);
       controller.signal.removeEventListener('abort', abortSecurity);
     }
-    return createReport('url', finalUrl.hostname, findings, protectedItems, 'Passive public-page signal only. This does not test an AI app, its backend, or compliance status. A high score is not a security certification.');
+    const checkedAt = new Date();
+    return {
+      ...createReport('url', finalUrl.hostname, findings, protectedItems, 'Passive public-page signal only. This does not test an AI app, its backend, or compliance status. A high score is not a security certification.'),
+      checkedAt: checkedAt.toISOString(), statusCode: response.status, durationMs: Math.max(0, checkedAt.getTime() - startedAt),
+    };
   } catch (error) {
     if (controller.signal.aborted) throw new ScanError('The website did not respond within 8 seconds.', 504);
     if (error instanceof ScanError) throw error;

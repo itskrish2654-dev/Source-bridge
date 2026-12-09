@@ -67,9 +67,12 @@ test('URL scan masks secret evidence and returns one schema', async () => {
     body: JSON.stringify({ url: 'https://example.com/?secret=do-not-return', authorized: true }),
   }), fetcher);
   assert.equal(response.status, 200);
-  const report = await response.json() as { score: number; grade: string; findings: { evidence: string }[]; scope: string };
+  const report = await response.json() as { score: number; grade: string; findings: { evidence: string }[]; scope: string; checkedAt: string; statusCode: number; durationMs: number };
   assert.ok(report.score < 100);
   assert.match(report.grade, /^[ABCDF]$/);
+  assert.equal(report.statusCode, 200);
+  assert.ok(Number.isFinite(Date.parse(report.checkedAt)));
+  assert.ok(Number.isInteger(report.durationMs) && report.durationMs >= 0);
   assert.ok(report.findings.some((item) => item.evidence.includes('****')));
   assert.ok(!JSON.stringify(report).includes(key));
   assert.ok(!JSON.stringify(report).includes('do-not-return'));
@@ -231,17 +234,17 @@ test('hardening lead context and fallback include grade and titles without raw s
   assert.doesNotMatch(lead, /ABCDEFGHIJKLMNOPQRSTUV123456/);
 });
 
-test('clean result defaults to private audit and high-severity findings default to fixes', () => {
+test('clean result defaults to private audit and any finding defaults to fixes', () => {
   const clean = createReport('url', 'source-bridge.in', [], ['HTTPS is enabled.'], 'Passive check.');
   const conversion = conversionForReport(clean);
   assert.equal(conversion.kind, 'result');
   assert.equal(conversion.scope, 'Private Repo Audit');
   assert.match(conversion.headline, /source-bridge.in/);
-  const high = createReport('url', 'example.com', [{
-    id: 'TEST-HIGH', title: 'Tool access is broad', severity: 'High',
-    summary: 'Review access.', evidence: 'Masked.', tags: [], fix: 'Scope tools.', weight: 1,
+  const low = createReport('url', 'example.com', [{
+    id: 'TEST-LOW', title: 'Security contact missing', severity: 'Low',
+    summary: 'Publish contact.', evidence: 'No security.txt.', tags: [], fix: 'Publish security.txt.', weight: 1,
   }], [], 'Passive check.');
-  assert.equal(high.grade, 'A');
-  assert.equal(conversionForReport(high).scope, 'Fix scan findings');
+  assert.equal(low.grade, 'A');
+  assert.equal(conversionForReport(low).scope, 'Fix scan findings');
   assert.equal(conversionForReport(createReport('url', 'fictional sample report', [], [], 'Sample only.')).kind, 'sample');
 });

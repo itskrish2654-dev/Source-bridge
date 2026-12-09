@@ -37,7 +37,7 @@
     <section class="scan-page-hero" aria-labelledby="scan-page-title"><div class="shell">
       <p class="scan-page-eyebrow mono">Free Diagnostic · Passive URL Check + 100% Local Code Scan</p>
       <h1 id="scan-page-title">Find what leaks before a buyer or an invoice does.</h1>
-      <p>Run a 30-second passive check on your public AI app, configs, or prompts. Get a prioritized fix list—or have us send the exact fix plan async.</p>
+      <p>Run an instant passive check on your public AI app, configs, or prompts. Get a prioritized fix list—or have us send the exact fix plan async.</p>
     </div></section>
     <section class="standalone-scanner scanner" id="security-check" aria-label="Free AI security scanner"><div class="shell">
 <p class="privacy-badge mono">Passive URL check · Local in-browser code scan · Zero source code uploaded.</p>
@@ -71,7 +71,7 @@
           <p class="scan-status" id="code-scan-status" role="status" aria-live="polite">Supported: .env, mcp.json, Compose, JSON, YAML, TS, JS, Python, text and ZIP.</p>
         </div>
       </div>
-      <section class="scan-results" id="scan-results" aria-labelledby="report-title" hidden><div class="report-head"><div><p class="section-index mono">Preliminary result / Not certification</p><h3 id="report-title">Your security signal.</h3><p id="report-subject" class="mono"></p></div></div>
+      <section class="scan-results" id="scan-results" aria-labelledby="report-title" hidden><div class="report-head"><div><p class="section-index mono">Preliminary result / Not certification</p><h3 id="report-title">Your security signal.</h3><p id="report-subject" class="mono"></p><p id="report-live-meta" class="report-live-meta mono" hidden></p></div></div>
         <div class="report-tracks"><article class="report-track"><div class="report-track-head"><div><p id="surface-track-label" class="mono">01 / Public Surface</p><h4 id="surface-track-state">Checked</h4></div><div class="report-score"><strong id="report-grade">—</strong><span id="report-score" class="mono">0 / 100</span><span id="report-status" class="report-status mono"></span></div></div><p id="surface-track-summary"></p><p class="report-scope" id="report-scope"></p><p class="mono" id="surface-findings-count"></p></article><article class="report-track report-track-runtime"><p class="mono">02 / AI Runtime &amp; Spend Boundary</p><h4>Unverified · 3 Blind Spots</h4><p>A passive or static check cannot confirm these live controls:</p><ol><li><strong>Per-Tenant Spend &amp; Loop Caps</strong><span>Unverified whether one abusive tenant or an agent loop can spike upstream bills.</span></li><li><strong>Live Prompt Injection &amp; MCP Boundaries</strong><span>Unverified whether untrusted input can hijack tool calls or expose internal context.</span></li><li><strong>Upstream PII &amp; Audit Trail</strong><span>Unverified whether sensitive data is masked before providers and whether audit logs are ready for review.</span></li></ol></article></div>
         <div class="report-summary"><article><h4>What's protected</h4><ul id="report-protected"></ul></article><article><h4>What could block deals or leak money</h4><ul id="report-risks"></ul></article><article><h4>Top 3 fixes, in order</h4><ol id="report-fixes"></ol></article></div>
         <section class="scan-conversion hardening-module" id="scan-conversion" aria-labelledby="conversion-headline">

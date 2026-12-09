@@ -68,6 +68,14 @@ function showReport(report: ScanReport): void {
   listInto('#report-risks', report.risks);
   listInto('#report-fixes', report.fixes);
   const conversion = conversionForReport(report);
+  const liveMeta = $<HTMLElement>('#report-live-meta');
+  const checkedAt = Date.parse(report.checkedAt ?? '');
+  const isLiveUrl = report.mode === 'url' && conversion.kind === 'result'
+    && Number.isFinite(checkedAt) && Number.isInteger(report.statusCode) && (report.statusCode ?? 0) >= 100 && (report.statusCode ?? 0) <= 599
+    && typeof report.durationMs === 'number' && Number.isFinite(report.durationMs) && report.durationMs >= 0;
+  liveMeta.hidden = !isLiveUrl;
+  liveMeta.textContent = isLiveUrl ? `Live check · HTTP ${report.statusCode} · ${Math.round(report.durationMs!)}ms · Verified just now` : '';
+  liveMeta.title = isLiveUrl ? report.checkedAt! : '';
   $('#scan-conversion').setAttribute('data-kind', conversion.kind);
   text('#conversion-headline', conversion.headline);
   text('#scan-conversion .conversion-body', conversion.kind === 'sample'
@@ -218,11 +226,25 @@ urlForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!urlForm.reportValidity()) return;
   const button = $<HTMLButtonElement>('#url-scan-button');
+  const sampleButton = $<HTMLButtonElement>('#sample-report');
   const input = $<HTMLInputElement>('#scan-url');
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12_000);
   button.disabled = true;
-  status('#url-scan-status', 'Checking public page headers and HTML…');
+  sampleButton.disabled = true;
+  $('#scan-results').setAttribute('hidden', '');
+  let progressActive = true;
+  const progress = (async () => {
+    for (const step of [
+      '1/3 Resolving HTTPS & redirects...',
+      '2/3 Inspecting security headers, cookies & security.txt...',
+      '3/3 Scanning public HTML surface & mapping trust boundaries...',
+    ]) {
+      if (!progressActive) break;
+      status('#url-scan-status', step);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+  })();
   try {
     const url = normalizePublicUrlInput(input.value);
     input.value = url;
@@ -238,11 +260,13 @@ urlForm.addEventListener('submit', async (event) => {
     if (!data || typeof data !== 'object') throw new Error('Scanner service returned an invalid response. Please try again.');
     const serviceError = 'error' in data && typeof data.error === 'string' ? data.error : null;
     if (!response.ok || serviceError) throw new Error(serviceError ?? `Scanner service returned HTTP ${response.status}. Please try again.`);
+    await progress;
     showReport(data as ScanReport);
     status('#url-scan-status', 'Public page check complete.');
   } catch (error) {
+    progressActive = false;
     status('#url-scan-status', controller.signal.aborted ? 'The check took too long. Please try again.' : error instanceof Error ? error.message : 'The check could not finish. Please try again.');
-  } finally { clearTimeout(timeout); button.disabled = false; }
+  } finally { progressActive = false; clearTimeout(timeout); button.disabled = false; sampleButton.disabled = false; }
 });
 
 $('#sample-report').addEventListener('click', () => {

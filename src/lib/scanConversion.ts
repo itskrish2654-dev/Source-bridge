@@ -35,8 +35,7 @@ export function conversionForReport(report: ScanReport): { kind: 'sample' | 'res
     kind: 'sample', headline: 'Run a real check to request hardening.', target: 'fictional sample report', scope: 'Fix scan findings',
   };
   const target = scanTarget(report);
-  const needsFix = ['C', 'D', 'F'].includes(report.grade) || report.findings.some((finding) => ['Critical', 'High'].includes(finding.severity));
-  return { kind: 'result', headline: `Want us to harden ${target}?`, target, scope: needsFix ? 'Fix scan findings' : 'Private Repo Audit' };
+  return { kind: 'result', headline: `Want us to harden ${target}?`, target, scope: report.findings.length > 0 ? 'Fix scan findings' : 'Private Repo Audit' };
 }
 
 export function leadPayloadForReport(report: ScanReport | null, fields: LeadFields): LeadPayload {

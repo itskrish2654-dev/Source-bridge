@@ -263,6 +263,7 @@ p,h1,h2,h3,figure{margin:0}
 .report-head{display:flex;justify-content:space-between;gap:30px;padding:clamp(25px,4vw,50px);border-bottom:1px solid var(--ink)}
 .report-head .section-index{margin:0 0 20px}.report-head h3{font-size:clamp(2.3rem,4.5vw,5rem);font-weight:600;line-height:.98;letter-spacing:-.07em}
 #report-subject{margin-top:17px;color:var(--slate);font-size:.75rem;text-transform:none;overflow-wrap:anywhere}
+.report-live-meta{margin-top:7px;color:var(--orange-ink);font-size:.67rem;line-height:1.5;text-transform:none;overflow-wrap:anywhere}
 .report-tracks{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--ink)}
 .report-track{min-width:0;padding:clamp(24px,3vw,38px);border-right:1px solid var(--ink)}
 .report-track:last-child{border-right:0}.report-track>.mono,.report-track-head .mono{color:var(--orange-ink);font-size:.67rem}
