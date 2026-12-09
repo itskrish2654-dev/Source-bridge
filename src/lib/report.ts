@@ -17,7 +17,7 @@ export interface ScanReport {
   subject: string;
   score: number;
   grade: 'A' | 'B' | 'C' | 'D' | 'F';
-  status: 'Enterprise Ready' | 'Needs Attention' | 'High Risk';
+  status: 'Limited Check Clear' | 'Needs Attention' | 'High Risk';
   protected: string[];
   risks: string[];
   fixes: string[];
@@ -41,7 +41,7 @@ export function createReport(
   );
   const score = Math.max(0, 100 - ordered.reduce((total, item) => total + item.weight, 0));
   const grade = score >= 90 ? 'A' : score >= 75 ? 'B' : score >= 60 ? 'C' : score >= 40 ? 'D' : 'F';
-  const status = score >= 90 ? 'Enterprise Ready' : score >= 60 ? 'Needs Attention' : 'High Risk';
+  const status = score >= 90 ? 'Limited Check Clear' : score >= 60 ? 'Needs Attention' : 'High Risk';
   const fixes = [...new Set(ordered.map((item) => item.fix))].slice(0, 3);
   return {
     mode, subject, score, grade, status,

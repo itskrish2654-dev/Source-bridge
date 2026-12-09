@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f2e9">
-  <meta name="description" content="Check public websites, MCP configs, .env files, and AI prompts for leaked keys, missing security headers, and OWASP LLM gaps in seconds. Zero source code uploaded.">
+  <meta name="description" content="Check public AI apps, MCP configs, .env files, and prompts for leaked keys, missing security headers, and OWASP LLM gaps in seconds. Zero source code uploaded.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SourceBridge">
   <meta property="og:title" content="Free AI Security &amp; Trust-Boundary Scanner — SourceBridge">
-  <meta property="og:description" content="Check public websites, MCP configs, .env files, and AI prompts for leaked keys, missing security headers, and OWASP LLM gaps in seconds. Zero source code uploaded.">
+  <meta property="og:description" content="Check public AI apps, MCP configs, .env files, and prompts for leaked keys, missing security headers, and OWASP LLM gaps in seconds. Zero source code uploaded.">
   <meta property="og:url" content="https://source-bridge.in/scan">
   <meta property="og:image" content="https://source-bridge.in/assets/og-sourcebridge.png">
   <meta property="og:image:width" content="1200">
@@ -16,7 +16,7 @@
   <meta property="og:image:alt" content="SourceBridge AI security topology schematic.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Free AI Security &amp; Trust-Boundary Scanner — SourceBridge">
-  <meta name="twitter:description" content="Check public websites, MCP configs, .env files, and AI prompts for leaked keys, missing security headers, and OWASP LLM gaps in seconds. Zero source code uploaded.">
+  <meta name="twitter:description" content="Check public AI apps, MCP configs, .env files, and prompts for leaked keys, missing security headers, and OWASP LLM gaps in seconds. Zero source code uploaded.">
   <meta name="twitter:image" content="https://source-bridge.in/assets/og-sourcebridge.png">
   <meta name="twitter:image:alt" content="SourceBridge AI security topology schematic.">
   <link rel="canonical" href="https://source-bridge.in/scan">
@@ -32,13 +32,13 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header"><div class="header-inner shell scan-page-header">
     <a class="brand" href="/" aria-label="SourceBridge homepage"><img src="/assets/bridge-mark.svg" alt="" width="38" height="38"><span>sourcebridge<span class="brand-period">.</span></span></a>
-    <nav class="scan-page-nav" aria-label="Scanner navigation"><a href="/#capabilities">Services</a><a class="nav-cta" href="mailto:vaibhav.patil@source-bridge.in?subject=72-Hour%20AI%20Gateway%20Hardening">Book 72-Hr Hardening <span aria-hidden="true">↗</span></a></nav>
+    <nav class="scan-page-nav" aria-label="Scanner navigation"><a href="/#capabilities">Services</a><a class="nav-cta" href="mailto:vaibhav.patil@source-bridge.in?subject=72-Hour%20AI%20Gateway%20Hardening">Scope 72-Hr Hardening <span aria-hidden="true">↗</span></a></nav>
   </div></header>
   <main id="main">
     <section class="scan-page-hero" aria-labelledby="scan-page-title"><div class="shell">
       <p class="scan-page-eyebrow mono">Free Diagnostic · Passive URL Check + 100% Local Code Scan</p>
       <h1 id="scan-page-title">Find what leaks before a buyer or an invoice does.</h1>
-      <p>Run a 30-second passive check on your public AI app, configs, or prompts. Get a prioritized fix list—or hand it to us to lock down in 72 hours.</p>
+      <p>Run a 30-second passive check on your public AI app, configs, or prompts. Get a prioritized fix list—or have us send the exact fix plan async.</p>
     </div></section>
     <section class="standalone-scanner scanner" id="security-check" aria-label="Free AI security scanner"><div class="shell">
 <p class="privacy-badge mono">Passive URL check · Local in-browser code scan · Zero source code uploaded.</p>
@@ -72,17 +72,18 @@
           <p class="scan-status" id="code-scan-status" role="status" aria-live="polite">Supported: .env, mcp.json, Compose, JSON, YAML, TS, JS, Python, text and ZIP.</p>
         </div>
       </div>
-      <section class="scan-results" id="scan-results" aria-labelledby="report-title" hidden><div class="report-head"><div><p class="section-index mono">Preliminary result / Not certification</p><h3 id="report-title">Your security signal.</h3><p id="report-subject" class="mono"></p></div><div class="report-score"><strong id="report-grade">—</strong><span id="report-score" class="mono">0 / 100</span><span id="report-status" class="report-status mono"></span></div></div>
-        <p class="report-scope" id="report-scope"></p><div class="report-summary"><article><h4>What's protected</h4><ul id="report-protected"></ul></article><article><h4>What could block deals or leak money</h4><ul id="report-risks"></ul></article><article><h4>Top 3 fixes, in order</h4><ol id="report-fixes"></ol></article></div>
-        <section class="scan-conversion" id="scan-conversion" aria-labelledby="conversion-headline"><p class="conversion-context mono">What this scan caught — and what it cannot see</p><p id="conversion-label" class="conversion-label mono"></p><h4 id="conversion-headline"></h4><p id="conversion-body" class="conversion-body"></p><ul id="conversion-points" hidden></ul><div class="report-actions"><a class="button button-ink" id="conversion-cta" href="mailto:vaibhav.patil@source-bridge.in"></a><button type="button" class="scan-quiet-button" id="copy-report">Copy report for my developer</button></div><p id="report-copy-status" class="scan-status" role="status" aria-live="polite"></p></section>
+      <section class="scan-results" id="scan-results" aria-labelledby="report-title" hidden><div class="report-head"><div><p class="section-index mono">Preliminary result / Not certification</p><h3 id="report-title">Your security signal.</h3><p id="report-subject" class="mono"></p></div></div>
+        <div class="report-tracks"><article class="report-track"><div class="report-track-head"><div><p id="surface-track-label" class="mono">01 / Public Surface</p><h4 id="surface-track-state">Checked</h4></div><div class="report-score"><strong id="report-grade">—</strong><span id="report-score" class="mono">0 / 100</span><span id="report-status" class="report-status mono"></span></div></div><p id="surface-track-summary"></p><p class="report-scope" id="report-scope"></p><p class="mono" id="surface-findings-count"></p></article><article class="report-track report-track-runtime"><p class="mono">02 / AI Runtime &amp; Spend Boundary</p><h4>Unverified · 3 Blind Spots</h4><p>A passive or static check cannot confirm these live controls:</p><ol><li><strong>Per-Tenant Spend &amp; Loop Caps</strong><span>Unverified whether one abusive tenant or an agent loop can spike upstream bills.</span></li><li><strong>Live Prompt Injection &amp; MCP Boundaries</strong><span>Unverified whether untrusted input can hijack tool calls or expose internal context.</span></li><li><strong>Upstream PII &amp; Audit Trail</strong><span>Unverified whether sensitive data is masked before providers and whether audit logs are ready for review.</span></li></ol></article></div>
+        <div class="report-summary"><article><h4>What's protected</h4><ul id="report-protected"></ul></article><article><h4>What could block deals or leak money</h4><ul id="report-risks"></ul></article><article><h4>Top 3 fixes, in order</h4><ol id="report-fixes"></ol></article></div>
+        <section class="scan-conversion" id="scan-conversion" aria-labelledby="conversion-headline"><p id="conversion-label" class="conversion-label mono"></p><h4 id="conversion-headline"></h4><p id="conversion-body" class="conversion-body"></p><form id="lead-form" class="lead-form"><label class="visually-hidden" for="lead-email">Work email</label><input id="lead-email" name="email" type="email" placeholder="you@company.com" maxlength="254" autocomplete="email" required><label class="lead-honeypot" aria-hidden="true">Leave blank<input name="company_website" type="text" tabindex="-1" autocomplete="off"></label><button class="button button-ink" id="lead-submit" type="submit"></button></form><p id="lead-status" class="scan-status" role="status" aria-live="polite"></p><div id="lead-success" class="lead-result" hidden></div><div id="lead-fallback" class="lead-result" hidden><p>Direct delivery is unavailable. Send this short email draft instead.</p><a class="button button-ink" id="lead-mailto" href="mailto:vaibhav.patil@source-bridge.in">Open email draft ↗</a></div><div class="lead-quiet-actions"><button type="button" class="scan-quiet-button" id="copy-report">Copy Report for My Developer</button><a href="mailto:vaibhav.patil@source-bridge.in">Prefer email? vaibhav.patil@source-bridge.in</a></div><p id="report-copy-status" class="scan-status" role="status" aria-live="polite"></p></section>
         <details class="technical-spec" id="technical-spec"><summary>Technical spec / Findings, evidence &amp; fixes</summary><p>OWASP and framework tags indicate related topics. They do not mean a control was audited or a regulation was met.</p><div id="report-findings"></div></details>
       </section>
     </div></section>
     <section class="section scan-followup" id="after-scan" aria-labelledby="after-scan-title"><div class="section-grid shell"><p class="section-index mono">01 / After the scan</p><div>
-      <div class="section-heading"><h2 id="after-scan-title" class="display-title">What happens after<br><em>you send your report.</em></h2><p>One short review, one boundary to verify, and a clear next step.</p></div>
+      <div class="section-heading"><h2 id="after-scan-title" class="display-title">What happens after<br><em>you send your report.</em></h2><p>One async review, one boundary to verify, and a clear next step.</p></div>
       <div class="scan-steps">
         <article><span class="mono">01 / Zero-fluff review · Same day</span><h3>We read the signal.</h3><p>We inspect your scan output and public request path—no generic sales pitch.</p></article>
-        <article><span class="mono">02 / 15-min boundary check</span><h3>We test the priority.</h3><p>We confirm which findings create cost, breach, or enterprise-deal risk.</p></article>
+        <article><span class="mono">02 / Boundary check</span><h3>We test the priority.</h3><p>We confirm which findings create cost, breach, or enterprise-deal risk.</p></article>
         <article><span class="mono">03 / Fixed-scope hardening</span><h3>You leave with a plan.</h3><p>Take a clear internal fix checklist or scope a 72-hour or 2-week implementation sprint.</p></article>
       </div>
     </div></div></section>

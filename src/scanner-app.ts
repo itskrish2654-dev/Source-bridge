@@ -2,7 +2,7 @@ import { unzipSync } from 'fflate';
 import { scanAnswers, scanLocalFiles, type Answer, type ScanFile } from './lib/localScanner.ts';
 import { createReport, type Finding, type ScanReport } from './lib/report.ts';
 import { normalizePublicUrlInput } from './lib/urlInput.ts';
-import { conversionForReport } from './lib/scanConversion.ts';
+import { conversionForReport, leadPayloadForReport } from './lib/scanConversion.ts';
 
 const $ = <T extends Element = HTMLElement>(selector: string): T => {
   const element = document.querySelector<T>(selector);
@@ -55,6 +55,13 @@ function showReport(report: ScanReport): void {
   text('#report-score', `${report.score} / 100`);
   text('#report-status', report.status);
   $('#report-status').setAttribute('data-status', report.status.toLowerCase().replaceAll(' ', '-'));
+  text('#surface-track-label', report.mode === 'url' ? '01 / Public Surface' : '01 / Submitted Input');
+  text('#surface-track-state', report.mode === 'url' ? 'Checked' : 'Checked · Public surface unverified');
+  const flagged = report.findings.filter((finding) => finding.severity !== 'Pass').length;
+  text('#surface-findings-count', `${flagged} flagged finding${flagged === 1 ? '' : 's'} from this limited check`);
+  text('#surface-track-summary', flagged
+    ? `${report.protected.length} protective signal${report.protected.length === 1 ? '' : 's'} noted. ${flagged} finding${flagged === 1 ? '' : 's'} need review; start with the prioritized fixes below.`
+    : 'No issue was detected in the checked input. Live AI runtime, spend, data, and tool controls remain unverified.');
   text('#report-scope', report.scope);
   listInto('#report-protected', report.protected);
   listInto('#report-risks', report.risks);
@@ -64,11 +71,13 @@ function showReport(report: ScanReport): void {
   text('#conversion-label', conversion.label);
   text('#conversion-headline', conversion.headline);
   text('#conversion-body', conversion.body);
-  listInto('#conversion-points', conversion.points);
-  $<HTMLUListElement>('#conversion-points').hidden = conversion.points.length === 0;
-  const conversionLink = $<HTMLAnchorElement>('#conversion-cta');
-  conversionLink.textContent = conversion.cta;
-  conversionLink.href = conversion.mailto;
+  text('#lead-submit', conversion.cta);
+  $<HTMLAnchorElement>('#lead-mailto').href = conversion.mailto;
+  $<HTMLFormElement>('#lead-form').reset();
+  $<HTMLFormElement>('#lead-form').hidden = conversion.kind === 'sample';
+  $<HTMLElement>('#lead-success').hidden = true;
+  $<HTMLElement>('#lead-fallback').hidden = true;
+  status('#lead-status', '');
   status('#report-copy-status', '');
   const findings = $('#report-findings');
   findings.replaceChildren();
@@ -100,6 +109,47 @@ function showReport(report: ScanReport): void {
   $('#scan-results').removeAttribute('hidden');
   $('#scan-results').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
 }
+
+$<HTMLFormElement>('#lead-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!currentReport || !$<HTMLFormElement>('#lead-form').reportValidity()) return;
+  const report = currentReport;
+  const conversion = conversionForReport(report);
+  const email = $<HTMLInputElement>('#lead-email').value.trim();
+  const honeypot = $<HTMLInputElement>('#lead-form [name="company_website"]').value;
+  const button = $<HTMLButtonElement>('#lead-submit');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
+  button.disabled = true;
+  button.textContent = 'Sending...';
+  status('#lead-status', 'Sending your request…');
+  $<HTMLElement>('#lead-fallback').hidden = true;
+  try {
+    const url = new URL(location.href);
+    const ref = url.searchParams.get('ref') ?? '';
+    const pageUrl = url.pathname + (/^[a-z0-9_-]{1,80}$/i.test(ref) ? `?ref=${encodeURIComponent(ref)}` : '');
+    const response = await fetch('/api/lead', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...leadPayloadForReport(report, email, pageUrl), honeypot }), signal: controller.signal,
+    });
+    let result: { ok?: boolean; error?: string };
+    try { result = await response.json() as { ok?: boolean; error?: string }; }
+    catch { throw new Error('Direct delivery is unavailable. Use the email draft below.'); }
+    if (!response.ok || result.ok !== true) throw new Error(result.error ?? 'Direct delivery could not be confirmed.');
+    $<HTMLFormElement>('#lead-form').hidden = true;
+    const success = $<HTMLElement>('#lead-success');
+    success.textContent = `Received. We'll send the prioritized fix steps for ${conversion.target} to ${email} within 24 hours.`;
+    success.hidden = false;
+    status('#lead-status', '');
+  } catch (error) {
+    status('#lead-status', controller.signal.aborted ? 'The request timed out. Use the email draft below.' : error instanceof Error ? error.message : 'The request could not be delivered. Use the email draft below.');
+    $<HTMLElement>('#lead-fallback').hidden = false;
+  } finally {
+    clearTimeout(timer);
+    button.disabled = false;
+    button.textContent = conversion.cta;
+  }
+});
 
 function reportMarkdown(report: ScanReport): string {
   return [

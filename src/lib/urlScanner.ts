@@ -228,7 +228,7 @@ export async function handleScanRequest(request: Request, fetcher: typeof fetch 
   if (request.method !== 'POST') return json({ error: 'Use POST for the scanner.' }, 405);
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return json({ error: 'Send JSON.' }, 415);
   const origin = request.headers.get('origin');
-  if (origin && origin !== new URL(request.url).origin) return json({ error: 'Cross-origin scans are not accepted.' }, 403);
+  if ((origin && origin !== new URL(request.url).origin) || request.headers.get('sec-fetch-site') === 'cross-site') return json({ error: 'Cross-origin scans are not accepted.' }, 403);
   let payload: unknown;
   try { payload = JSON.parse(await limitedText(request.body, MAX_REQUEST_BYTES)); }
   catch (error) { return json({ error: error instanceof ScanError ? error.message : 'Invalid JSON request.' }, error instanceof ScanError ? error.status : 400); }

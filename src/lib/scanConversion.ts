@@ -4,62 +4,65 @@ const EMAIL = 'vaibhav.patil@source-bridge.in';
 const SECRET_SHAPES = /(?:sk-(?:ant-)?[A-Za-z0-9_-]{8,}|sk_live_[A-Za-z0-9_-]{8,}|ghp_[A-Za-z0-9_]{8,}|github_pat_[A-Za-z0-9_]{8,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}|(?:postgres|mongodb(?:\+srv)?|redis):\/\/[^\s]+|eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)/gi;
 
 export interface ScanConversion {
-  kind: 'remediation' | 'audit';
+  kind: 'remediation' | 'audit' | 'sample';
   label: string;
   headline: string;
   body: string;
-  points: string[];
   cta: string;
+  target: string;
   mailto: string;
 }
 
-function safeLine(value: string): string {
-  return value.replace(SECRET_SHAPES, '[REDACTED]').replace(/[\r\n\t]/g, ' ').trim().slice(0, 140);
+function safeLine(value: string, max = 140): string {
+  return value.replace(SECRET_SHAPES, '[REDACTED]').replace(/[\r\n\t\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
 }
 
 function scanTarget(report: ScanReport): string {
-  if (report.mode === 'questions') return 'Six-question readiness check';
-  if (report.mode === 'code') return 'Local code / configuration check';
+  if (/fictional|sample/i.test(report.subject)) return 'fictional sample report';
+  if (report.mode !== 'url') return 'your setup';
   const host = report.subject.trim();
-  return /^[a-z0-9.-]{1,253}$/i.test(host) ? safeLine(host) : 'Public website check';
+  return /^[a-z0-9.-]{1,160}$/i.test(host) ? safeLine(host) : 'your setup';
 }
 
 export function conversionForReport(report: ScanReport): ScanConversion {
+  if (/fictional|sample/i.test(report.subject)) return {
+    kind: 'sample',
+    label: 'FICTIONAL SAMPLE // NOT A LIVE RESULT',
+    headline: 'Run a real check for an exact fix plan.',
+    body: 'This sample illustrates the report format. Check your own public URL, answer the six questions, or scan local code to request a plan for your setup.',
+    cta: '', target: 'fictional sample report', mailto: `mailto:${EMAIL}`,
+  };
   const needsRemediation = ['C', 'D', 'F'].includes(report.grade) || report.findings.some((finding) => finding.severity === 'Critical' || finding.severity === 'High');
   const target = scanTarget(report);
-  const grade = `Grade ${report.grade} — ${report.score}/100`;
   const titles = report.findings.filter((finding) => finding.severity !== 'Pass').slice(0, 3).map((finding) => safeLine(finding.title));
-  const subject = needsRemediation ? `SourceBridge | Free 15-Min Fix Plan | ${grade}` : `SourceBridge | Scoped Private Audit | ${grade}`;
   const body = [
-    'Hello SourceBridge,',
-    '',
-    `Target scanned: ${target}`,
-    `Preliminary result: ${grade}`,
-    ...(needsRemediation ? ['', 'Top detected findings:', ...(titles.length ? titles.map((title, index) => `${index + 1}. ${title}`) : ['No individual finding title available.']), '', 'Interested in a quick walkthrough / 72-Hour AI Gateway Hardening.'] : ['', 'The surface check was clean. I would like a scoped private audit of my private repo and runtime boundaries.']),
-    '',
-    'This is a preliminary scan, not a security or compliance certification.',
+    'Hello SourceBridge,', '', `Target: ${target}`, `Preliminary result: Grade ${report.grade} · ${report.score}/100`,
+    'Top findings:', ...(titles.length ? titles.map((title, index) => `${index + 1}. ${title}`) : ['None from this limited check.']),
+    '', 'Please send the async fix plan or runtime checklist. This scan is not a security certification.',
   ].join('\r\n');
-  const mailto = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  if (needsRemediation) return {
-    kind: 'remediation',
-    label: 'RECOMMENDED NEXT STEP // REMEDIATION',
-    headline: 'You have exposed surfaces that slow down enterprise deals.',
-    body: 'A scanner finds surface leaks; fixing the request path stops them in production. In a scoped 72-hour sprint we deploy a self-hosted AI gateway, enforce per-tenant spend caps, fix header and key exposure, and leave verifiable controls.',
-    points: [],
-    cta: 'Send This Report for a Free 15-Min Fix Plan ↗',
-    mailto,
-  };
+  const subject = `SourceBridge scanner enquiry · Grade ${report.grade} · ${target}`;
   return {
-    kind: 'audit',
-    label: 'BEYOND PASSIVE SCANNING // RUNTIME BLIND SPOTS',
-    headline: 'Clean surface. Now test what a passive scan cannot see.',
-    body: 'A good surface score does not verify the private request path. A scoped audit checks:',
-    points: [
-      'Runtime Token & Loop Caps — can one abusive tenant or agent loop burn $500+ overnight?',
-      'Live Prompt Injection & MCP Tool Boundaries — can untrusted input redirect tool calls or move data out?',
-      'Upstream PII & Audit Evidence — is customer data masked before leaving your VPC or trust boundary, with logs ready for SOC 2 / EU AI Act review?',
-    ],
-    cta: 'Request a Scoped Private Audit ↗',
-    mailto,
+    kind: needsRemediation ? 'remediation' : 'audit',
+    label: needsRemediation ? 'ASYNC FIX PLAN // NO CALL REQUIRED' : 'VERIFY RUNTIME BLIND SPOTS // NO CALL REQUIRED',
+    headline: needsRemediation ? `Want the exact fix plan for ${target}?` : 'Clean surface. Want to check the 3 runtime blind spots?',
+    body: needsRemediation
+      ? "Drop your work email. We'll review these findings and send prioritized fix snippets plus an optional 72-hour hardening scope within 24 hours."
+      : "Drop your work email. We'll send a tailored runtime hardening checklist and how we test private repos without slowing down releases.",
+    cta: needsRemediation ? 'Send Me the Fix Plan →' : 'Send Runtime Checklist →',
+    target,
+    mailto: `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+  };
+}
+
+export function leadPayloadForReport(report: ScanReport, email: string, pageUrl: string): object {
+  return {
+    email: email.trim(),
+    scanMode: report.mode === 'questions' ? 'questionnaire' : report.mode,
+    target: scanTarget(report),
+    grade: report.grade,
+    score: report.score,
+    topFindings: report.findings.filter((finding) => finding.severity !== 'Pass').slice(0, 5)
+      .map((finding) => ({ title: safeLine(finding.title), severity: finding.severity })),
+    pageUrl,
   };
 }

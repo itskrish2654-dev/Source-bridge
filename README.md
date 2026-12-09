@@ -36,3 +36,17 @@ The focused scanner is served at `https://source-bridge.in/scan`; `/scan/` redir
 ## Optional gateway walkthrough video
 
 Place the 60-second clip at `public/demos/gateway-budget-cap.mp4`, then run `npm run build`. The build copies it to `dist/demos/gateway-budget-cap.mp4` and marks it available in `dist/demos/manifest.json`. Commit the generated `dist/` files for the current Workers Builds deployment. Until a clip is present, the video tab shows a written fallback and makes no video request. The player loads its source only after the tab opens and uses `dist/assets/gateway-budget-cap-poster.svg` as its poster.
+
+## Scanner leads and delivery
+
+Both `/` and `/scan` use one shared scanner bundle and show a two-track report: the checked public surface or submitted input, plus three unverified AI runtime boundaries. An A grade means only that the limited check found no issue; it is not a security certification. The one-field follow-up sends email, mode, target, grade, score, up to five redacted finding titles, and a limited `ref` path to `/api/lead`. File contents, prompts, matched tokens, and evidence are not sent. A fictional sample is labelled as such in its lead context.
+
+Production is currently **Workers Builds**, so `src/worker.ts` serves `/api/lead` using `src/lib/lead.ts`. `functions/api/lead.ts` exposes the same handler for a future Cloudflare Pages Git deployment. Pages Direct Upload does not deploy Functions. The handler returns `503` until at least one notification channel confirms delivery; the browser then offers a prefilled email draft and does not claim the lead was received.
+
+Configure one or more encrypted Worker secrets in Cloudflare before using direct delivery:
+
+- `RESEND_API_KEY`; optional `LEAD_TO_EMAIL` (defaults to `vaibhav.patil@source-bridge.in`) and `LEAD_FROM_EMAIL` (defaults to `SourceBridge Scanner <onboarding@resend.dev>`). A verified sender is needed for production Resend delivery.
+- `LEAD_WEBHOOK_URL` for a `https://hooks.slack.com/services/...` or `https://discord.com/api/webhooks/...` endpoint.
+- `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` together.
+
+The current Worker configuration includes approximate per-IP rate limits: 12 scans and 3 lead attempts per 60 seconds, each enforced per Cloudflare location. The Pages functions use equivalent bindings if supplied in that Pages deployment. Inputs are size-limited, checked and scrubbed; outbound adapters accept only their known HTTPS endpoints. Rate limits, static security headers and passive scans reduce risk but cannot guarantee resistance to every attack. The URL scanner's DNS check still has a time-of-check/time-of-use window, so it must not be treated as a complete SSRF barrier for arbitrary targets.
