@@ -2,7 +2,7 @@ import { unzipSync } from 'fflate';
 import { scanAnswers, scanLocalFiles, type Answer, type ScanFile } from './lib/localScanner.ts';
 import { createReport, type Finding, type ScanReport } from './lib/report.ts';
 import { normalizePublicUrlInput } from './lib/urlInput.ts';
-import { conversionForReport, leadPayloadForReport } from './lib/scanConversion.ts';
+import { conversionForReport, leadPayloadForReport, leadMailto } from './lib/scanConversion.ts';
 
 const $ = <T extends Element = HTMLElement>(selector: string): T => {
   const element = document.querySelector<T>(selector);
@@ -58,9 +58,10 @@ function showReport(report: ScanReport): void {
   text('#surface-track-label', report.mode === 'url' ? '01 / Public Surface' : '01 / Submitted Input');
   text('#surface-track-state', report.mode === 'url' ? 'Checked' : 'Checked · Public surface unverified');
   const flagged = report.findings.filter((finding) => finding.severity !== 'Pass').length;
+  const protectedCount = report.protected.filter((item) => !item.startsWith('No protective control')).length;
   text('#surface-findings-count', `${flagged} flagged finding${flagged === 1 ? '' : 's'} from this limited check`);
   text('#surface-track-summary', flagged
-    ? `${report.protected.length} protective signal${report.protected.length === 1 ? '' : 's'} noted. ${flagged} finding${flagged === 1 ? '' : 's'} need review; start with the prioritized fixes below.`
+    ? `${protectedCount} protective signal${protectedCount === 1 ? '' : 's'} verified from this input. ${flagged} finding${flagged === 1 ? '' : 's'} need review; start with the prioritized fixes below.`
     : 'No issue was detected in the checked input. Live AI runtime, spend, data, and tool controls remain unverified.');
   text('#report-scope', report.scope);
   listInto('#report-protected', report.protected);
@@ -68,16 +69,25 @@ function showReport(report: ScanReport): void {
   listInto('#report-fixes', report.fixes);
   const conversion = conversionForReport(report);
   $('#scan-conversion').setAttribute('data-kind', conversion.kind);
-  text('#conversion-label', conversion.label);
   text('#conversion-headline', conversion.headline);
-  text('#conversion-body', conversion.body);
-  text('#lead-submit', conversion.cta);
-  $<HTMLAnchorElement>('#lead-mailto').href = conversion.mailto;
-  $<HTMLFormElement>('#lead-form').reset();
-  $<HTMLFormElement>('#lead-form').hidden = conversion.kind === 'sample';
-  $<HTMLElement>('#lead-success').hidden = true;
-  $<HTMLElement>('#lead-fallback').hidden = true;
-  status('#lead-status', '');
+  text('#scan-conversion .conversion-body', conversion.kind === 'sample'
+    ? 'This sample shows the report format. Run a real check above before sending a hardening request.'
+    : 'No sales calls required. Drop your details and an engineer will reply async within 24 hours with a concrete fix plan.');
+  const leadModule = $('#scan-conversion');
+  const leadForm = leadModule.querySelector<HTMLFormElement>('.hardening-form');
+  if (!leadForm) throw new Error('Scanner result form is missing.');
+  leadForm.reset();
+  leadForm.hidden = conversion.kind === 'sample';
+  const appUrl = leadForm.querySelector<HTMLInputElement>('[name="appUrl"]');
+  const scope = leadForm.querySelector<HTMLSelectElement>('[name="scope"]');
+  if (appUrl) appUrl.value = report.mode === 'url' && conversion.kind !== 'sample' ? `https://${conversion.target}` : '';
+  if (scope) scope.value = conversion.scope;
+  const success = leadModule.querySelector<HTMLElement>('[data-lead-success]');
+  const fallback = leadModule.querySelector<HTMLElement>('[data-lead-fallback]');
+  const leadStatus = leadModule.querySelector<HTMLElement>('[data-lead-status]');
+  if (success) success.hidden = true;
+  if (fallback) fallback.hidden = true;
+  if (leadStatus) leadStatus.textContent = '';
   status('#report-copy-status', '');
   const findings = $('#report-findings');
   findings.replaceChildren();
@@ -110,46 +120,76 @@ function showReport(report: ScanReport): void {
   $('#scan-results').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
 }
 
-$<HTMLFormElement>('#lead-form').addEventListener('submit', async (event) => {
+document.querySelectorAll<HTMLFormElement>('.hardening-form').forEach((form) => form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!currentReport || !$<HTMLFormElement>('#lead-form').reportValidity()) return;
-  const report = currentReport;
-  const conversion = conversionForReport(report);
-  const email = $<HTMLInputElement>('#lead-email').value.trim();
-  const honeypot = $<HTMLInputElement>('#lead-form [name="company_website"]').value;
-  const button = $<HTMLButtonElement>('#lead-submit');
+  if (!form.reportValidity()) return;
+  const report = form.hasAttribute('data-report-form') ? currentReport : null;
+  if (form.hasAttribute('data-report-form') && (!report || conversionForReport(report).kind === 'sample')) return;
+  const module = form.closest<HTMLElement>('.hardening-module');
+  if (!module) return;
+  const input = <T extends Element>(selector: string): T => {
+    const element = form.querySelector<T>(selector);
+    if (!element) throw new Error(`Hardening form missing ${selector}`);
+    return element;
+  };
+  const button = input<HTMLButtonElement>('[type="submit"]');
+  const leadStatus = module.querySelector<HTMLElement>('[data-lead-status]');
+  const success = module.querySelector<HTMLElement>('[data-lead-success]');
+  const fallback = module.querySelector<HTMLElement>('[data-lead-fallback]');
+  const fallbackLink = module.querySelector<HTMLAnchorElement>('[data-lead-mailto]');
+  if (!leadStatus || !success || !fallback || !fallbackLink) return;
+  const url = new URL(location.href);
+  const ref = url.searchParams.get('ref') ?? '';
+  const pageUrl = url.pathname + (/^[a-z0-9_-]{1,80}$/i.test(ref) ? `?ref=${encodeURIComponent(ref)}` : '');
+  const payload = leadPayloadForReport(report, {
+    email: input<HTMLInputElement>('[name="email"]').value,
+    appUrl: input<HTMLInputElement>('[name="appUrl"]').value,
+    scope: input<HTMLSelectElement>('[name="scope"]').value,
+    note: input<HTMLInputElement>('[name="note"]').value,
+    honeypot: input<HTMLInputElement>('[name="company_website"]').value,
+    pageUrl,
+  });
+  fallbackLink.href = leadMailto(payload);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10_000);
   button.disabled = true;
   button.textContent = 'Sending...';
-  status('#lead-status', 'Sending your request…');
-  $<HTMLElement>('#lead-fallback').hidden = true;
+  leadStatus.textContent = 'Sending your request…';
+  fallback.hidden = true;
   try {
-    const url = new URL(location.href);
-    const ref = url.searchParams.get('ref') ?? '';
-    const pageUrl = url.pathname + (/^[a-z0-9_-]{1,80}$/i.test(ref) ? `?ref=${encodeURIComponent(ref)}` : '');
-    const response = await fetch('/api/lead', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...leadPayloadForReport(report, email, pageUrl), honeypot }), signal: controller.signal,
-    });
+    const response = await fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: controller.signal });
     let result: { ok?: boolean; error?: string };
     try { result = await response.json() as { ok?: boolean; error?: string }; }
     catch { throw new Error('Direct delivery is unavailable. Use the email draft below.'); }
     if (!response.ok || result.ok !== true) throw new Error(result.error ?? 'Direct delivery could not be confirmed.');
-    $<HTMLFormElement>('#lead-form').hidden = true;
-    const success = $<HTMLElement>('#lead-success');
-    success.textContent = `Received. We'll send the prioritized fix steps for ${conversion.target} to ${email} within 24 hours.`;
+    form.hidden = true;
+    success.textContent = `Received. We'll review and reply to ${payload.email} within 24 hours.`;
     success.hidden = false;
-    status('#lead-status', '');
+    leadStatus.textContent = '';
   } catch (error) {
-    status('#lead-status', controller.signal.aborted ? 'The request timed out. Use the email draft below.' : error instanceof Error ? error.message : 'The request could not be delivered. Use the email draft below.');
-    $<HTMLElement>('#lead-fallback').hidden = false;
+    leadStatus.textContent = controller.signal.aborted ? 'The request timed out. Use the email draft below.' : error instanceof Error ? error.message : 'The request could not be delivered. Use the email draft below.';
+    fallback.hidden = false;
   } finally {
     clearTimeout(timer);
     button.disabled = false;
-    button.textContent = conversion.cta;
+    button.textContent = 'Send to an Engineer →';
   }
-});
+}));
+
+document.querySelectorAll<HTMLButtonElement>('[data-copy-email]').forEach((button) => button.addEventListener('click', async () => {
+  const result = button.closest('[data-email-actions]')?.querySelector<HTMLElement>('[data-copy-status]');
+  let copied = false;
+  try { await navigator.clipboard.writeText('vaibhav.patil@source-bridge.in'); copied = true; } catch { /* use selection fallback */ }
+  if (!copied) {
+    const field = document.createElement('textarea');
+    field.value = 'vaibhav.patil@source-bridge.in';
+    field.style.position = 'fixed'; field.style.opacity = '0';
+    document.body.append(field); field.select();
+    try { copied = document.execCommand('copy'); } catch { /* clipboard unavailable */ }
+    field.remove();
+  }
+  if (result) result.textContent = copied ? 'Copied ✓' : 'Select the email address to copy.';
+}));
 
 function reportMarkdown(report: ScanReport): string {
   return [

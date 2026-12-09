@@ -4,7 +4,7 @@ import { parsePublicUrl, handleScanRequest } from '../src/lib/urlScanner.ts';
 import { scanAnswers, scanLocalFiles } from '../src/lib/localScanner.ts';
 import worker from '../src/worker.ts';
 import { normalizePublicUrlInput } from '../src/lib/urlInput.ts';
-import { conversionForReport, leadPayloadForReport } from '../src/lib/scanConversion.ts';
+import { conversionForReport, leadPayloadForReport, leadMailto } from '../src/lib/scanConversion.ts';
 import { createReport } from '../src/lib/report.ts';
 
 const dns = (input: RequestInfo | URL) => {
@@ -180,38 +180,38 @@ test('questionnaire scores risk and uncertainty deterministically', () => {
   assert.ok(scanAnswers(['unsure', 'no', 'no', 'no', 'no', 'yes']).score < 100);
 });
 
-test('high-risk lead context includes grade and titles without raw secrets', () => {
+test('hardening lead context and fallback include grade and titles without raw secrets', () => {
   const secret = 'sk-ABCDEFGHIJKLMNOPQRSTUV123456';
   const report = createReport('code', `private ${secret}`, [{
     id: 'TEST-KEY', title: `Exposed ${secret} key`, severity: 'Critical',
     summary: `Found ${secret}`, evidence: secret, tags: [], fix: 'Rotate key.', weight: 45,
   }], [], 'Sample scope.');
   const conversion = conversionForReport(report);
-  const draft = decodeURIComponent(conversion.mailto);
-  assert.equal(conversion.kind, 'remediation');
-  assert.match(conversion.label, /ASYNC FIX PLAN/);
+  assert.equal(conversion.kind, 'result');
+  assert.match(conversion.headline, /Want us to harden your setup/);
+  const payload = leadPayloadForReport(report, { email: ' founder@example.com ', appUrl: '', scope: conversion.scope, note: '', pageUrl: '/scan', honeypot: '' });
+  const draft = decodeURIComponent(leadMailto(payload));
   assert.match(draft, /Grade D · 55\/100/);
-  assert.match(draft, /Target: your setup/);
+  assert.match(draft, /App or website: your setup/);
   assert.match(draft, /Exposed \[REDACTED\] key/);
   assert.doesNotMatch(draft, /ABCDEFGHIJKLMNOPQRSTUV123456/);
   assert.doesNotMatch(draft, /Found sk-/);
-  const lead = JSON.stringify(leadPayloadForReport(report, ' founder@example.com ', '/scan'));
+  const lead = JSON.stringify(payload);
   assert.match(lead, /founder@example.com/);
   assert.doesNotMatch(lead, /ABCDEFGHIJKLMNOPQRSTUV123456/);
 });
 
-test('clean conversion requests runtime verification and high-severity findings override grade', () => {
+test('clean result defaults to private audit and high-severity findings default to fixes', () => {
   const clean = createReport('url', 'source-bridge.in', [], ['HTTPS is enabled.'], 'Passive check.');
   const conversion = conversionForReport(clean);
-  assert.equal(conversion.kind, 'audit');
-  assert.match(conversion.headline, /3 runtime blind spots/);
-  assert.match(decodeURIComponent(conversion.mailto), /Target: source-bridge.in/);
-  assert.match(conversion.body, /private repos/);
+  assert.equal(conversion.kind, 'result');
+  assert.equal(conversion.scope, 'Private Repo Audit');
+  assert.match(conversion.headline, /source-bridge.in/);
   const high = createReport('url', 'example.com', [{
     id: 'TEST-HIGH', title: 'Tool access is broad', severity: 'High',
     summary: 'Review access.', evidence: 'Masked.', tags: [], fix: 'Scope tools.', weight: 1,
   }], [], 'Passive check.');
   assert.equal(high.grade, 'A');
-  assert.equal(conversionForReport(high).kind, 'remediation');
+  assert.equal(conversionForReport(high).scope, 'Fix scan findings');
   assert.equal(conversionForReport(createReport('url', 'fictional sample report', [], [], 'Sample only.')).kind, 'sample');
 });

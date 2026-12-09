@@ -1,11 +1,10 @@
-type FindingSeverity = 'Critical' | 'High' | 'Medium' | 'Low' | 'Pass';
+type Severity = 'Critical' | 'High' | 'Medium' | 'Low' | 'Pass';
 type ScanMode = 'url' | 'questionnaire' | 'code';
 
+export const LEAD_SCOPES = ['Fix scan findings', '72-Hr AI Gateway', '2-Week Security Sprint', 'Private Repo Audit'] as const;
+type LeadScope = typeof LEAD_SCOPES[number];
+
 export interface LeadEnv {
-  RESEND_API_KEY?: string;
-  LEAD_TO_EMAIL?: string;
-  LEAD_FROM_EMAIL?: string;
-  LEAD_WEBHOOK_URL?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
 }
@@ -14,9 +13,24 @@ export interface RateLimiter {
   limit(input: { key: string }): Promise<{ success: boolean }>;
 }
 
+interface Lead {
+  email: string;
+  appUrl: string;
+  scope: LeadScope;
+  note: string;
+  target: string;
+  scanMode?: ScanMode;
+  grade?: 'A' | 'B' | 'C' | 'D' | 'F';
+  score?: number;
+  topFindings: { title: string; severity: Severity }[];
+  pageUrl: string;
+}
+
 const SECRET = /(?:sk-(?:ant-)?[A-Za-z0-9_-]{8,}|sk_live_[A-Za-z0-9_-]{8,}|ghp_[A-Za-z0-9_]{8,}|github_pat_[A-Za-z0-9_]{8,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}|(?:postgres|mongodb(?:\+srv)?|redis):\/\/[^\s]+|eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)/gi;
 const EMAIL = /^[^\s@<>(),;:"\\]+@[^\s@<>(),;:"\\]+\.[a-z]{2,}$/i;
-const SEVERITIES = new Set<FindingSeverity>(['Critical', 'High', 'Medium', 'Low', 'Pass']);
+const SEVERITIES = new Set<Severity>(['Critical', 'High', 'Medium', 'Low', 'Pass']);
+const MODES = new Set<ScanMode>(['url', 'questionnaire', 'code']);
+const GRADES = new Set(['A', 'B', 'C', 'D', 'F']);
 
 function respond(data: object, status = 200): Response {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
@@ -40,101 +54,92 @@ async function readSmallBody(request: Request): Promise<string | null> {
   } finally { await reader.cancel().catch(() => {}); }
 }
 
-function cleanText(value: unknown, max: number): string | null {
+function clean(value: unknown, max: number): string | null {
   if (typeof value !== 'string' || value.length > max) return null;
   return value.replace(SECRET, '[REDACTED]').replace(/[\r\n\t\u0000-\u001f\u007f]/g, ' ').trim();
 }
 
-function parseLead(input: unknown): { email: string; scanMode: ScanMode; target: string; grade: string; score: number; topFindings: { title: string; severity: FindingSeverity }[]; pageUrl: string } | null {
+function parseLead(input: unknown): Lead | null {
   if (!input || typeof input !== 'object') return null;
   const raw = input as Record<string, unknown>;
-  const email = typeof raw.email === 'string' ? raw.email.trim() : '';
-  if (email.length > 254 || !EMAIL.test(email)) return null;
-  if (!['url', 'questionnaire', 'code'].includes(String(raw.scanMode))) return null;
-  const scanMode = raw.scanMode as ScanMode;
-  const submittedTarget = cleanText(raw.target, 160);
-  if (submittedTarget === null) return null;
-  const target = scanMode === 'url'
-    ? (submittedTarget === 'fictional sample report' || /^(?=.{1,160}$)(?![\d.]+$)[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(submittedTarget) ? submittedTarget.toLowerCase() : '')
-    : 'your setup';
-  if (!target || !['A', 'B', 'C', 'D', 'F'].includes(String(raw.grade))) return null;
-  if (typeof raw.score !== 'number' || !Number.isInteger(raw.score) || raw.score < 0 || raw.score > 100) return null;
-  if (!Array.isArray(raw.topFindings) || raw.topFindings.length > 5) return null;
-  const topFindings: { title: string; severity: FindingSeverity }[] = [];
-  for (const item of raw.topFindings) {
-    if (!item || typeof item !== 'object') return null;
-    const finding = item as Record<string, unknown>;
-    const title = cleanText(finding.title, 140);
-    if (!title || !SEVERITIES.has(finding.severity as FindingSeverity)) return null;
-    topFindings.push({ title, severity: finding.severity as FindingSeverity });
-  }
-  const pageUrl = cleanText(raw.pageUrl, 300);
-  if (!pageUrl) return null;
+  const email = clean(raw.email, 254);
+  const appUrl = clean(raw.appUrl ?? '', 260);
+  const note = clean(raw.note ?? '', 280);
+  const target = clean(raw.target ?? '', 160);
+  const pageUrl = clean(raw.pageUrl, 300);
+  if (!email || !EMAIL.test(email) || appUrl === null || note === null || target === null || !pageUrl) return null;
+  if (!LEAD_SCOPES.includes(raw.scope as LeadScope)) return null;
+  if (appUrl && /^(?:javascript|data|file|ftp):/i.test(appUrl)) return null;
   let page: URL;
   try { page = new URL(pageUrl, 'https://source-bridge.in'); } catch { return null; }
   if (page.origin !== 'https://source-bridge.in' || !['/', '/scan', '/scan/'].includes(page.pathname)) return null;
-  const ref = cleanText(page.searchParams.get('ref') ?? '', 80) ?? '';
-  return { email, scanMode, target, grade: raw.grade as string, score: raw.score, topFindings,
-    pageUrl: page.pathname + (ref && /^[a-z0-9_-]+$/i.test(ref) ? `?ref=${encodeURIComponent(ref)}` : '') };
+  const ref = clean(page.searchParams.get('ref') ?? '', 80) ?? '';
+  const safePage = page.pathname + (ref && /^[a-z0-9_-]+$/i.test(ref) ? `?ref=${encodeURIComponent(ref)}` : '');
+
+  if (raw.scanMode === undefined || raw.scanMode === null || raw.scanMode === '') {
+    if (raw.grade !== undefined || raw.score !== undefined || raw.topFindings !== undefined || target) return null;
+    return { email, appUrl, scope: raw.scope as LeadScope, note, target: '', topFindings: [], pageUrl: safePage };
+  }
+  if (!MODES.has(raw.scanMode as ScanMode) || !GRADES.has(raw.grade as string) || typeof raw.score !== 'number' || !Number.isInteger(raw.score) || raw.score < 0 || raw.score > 100) return null;
+  if (!Array.isArray(raw.topFindings) || raw.topFindings.length > 5) return null;
+  if (!target || (raw.scanMode === 'url' && target !== 'fictional sample report' && !/^(?![\d.]+$)[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(target))) return null;
+  const topFindings: Lead['topFindings'] = [];
+  for (const item of raw.topFindings) {
+    if (!item || typeof item !== 'object') return null;
+    const finding = item as Record<string, unknown>;
+    const title = clean(finding.title, 140);
+    if (!title || !SEVERITIES.has(finding.severity as Severity)) return null;
+    topFindings.push({ title, severity: finding.severity as Severity });
+  }
+  return { email, appUrl, scope: raw.scope as LeadScope, note, target, scanMode: raw.scanMode as ScanMode,
+    grade: raw.grade as Lead['grade'], score: raw.score, topFindings, pageUrl: safePage };
 }
 
-async function deliver(url: string, init: RequestInit, fetcher: typeof fetch): Promise<boolean> {
-  try {
-    const response = await fetcher(url, { ...init, signal: AbortSignal.timeout(5_000), redirect: 'manual' });
-    if (!response.ok) return false;
-    if (url.startsWith('https://api.telegram.org/')) {
-      const result = await response.json() as { ok?: boolean };
-      return result.ok === true;
-    }
-    if (url.startsWith('https://hooks.slack.com/')) return (await response.text()).trim() === 'ok';
-    return true;
-  } catch { return false; }
+function telegramMessage(lead: Lead): string {
+  const lines = [
+    'SourceBridge · Security hardening request',
+    `Email: ${lead.email}`,
+    `URL / target: ${lead.appUrl || lead.target || 'Not provided'}`,
+    `Scope: ${lead.scope}`,
+    `Note: ${lead.note || 'None'}`,
+  ];
+  if (lead.scanMode) {
+    lines.push(`Scan: ${lead.scanMode} · Grade ${lead.grade} · ${lead.score}/100`);
+    lines.push(`Top findings: ${lead.topFindings.length ? lead.topFindings.map(({ severity, title }) => `[${severity}] ${title}`).join('; ') : 'None from this limited check'}`);
+  }
+  lines.push(`Page: ${lead.pageUrl}`);
+  return lines.join('\n');
 }
 
 export async function handleLeadRequest(request: Request, env: LeadEnv = {}, fetcher: typeof fetch = fetch, limiter?: RateLimiter): Promise<Response> {
-  if (request.method !== 'POST') return respond({ error: 'Use POST for enquiries.' }, 405);
-  if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return respond({ error: 'Send JSON.' }, 415);
+  if (request.method !== 'POST') return respond({ ok: false, error: 'Use POST for enquiries.' }, 405);
+  if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return respond({ ok: false, error: 'Send JSON.' }, 415);
   const origin = request.headers.get('origin');
-  if ((origin && origin !== new URL(request.url).origin) || request.headers.get('sec-fetch-site') === 'cross-site') return respond({ error: 'Cross-origin enquiries are not accepted.' }, 403);
-  if (limiter) {
-    try {
-      const key = `lead:${request.headers.get('cf-connecting-ip') ?? 'unknown'}`;
-      if (!(await limiter.limit({ key })).success) return respond({ error: 'Too many enquiries. Please try again in a minute.' }, 429);
-    } catch { return respond({ error: 'Enquiry service is temporarily unavailable.' }, 503); }
-  }
+  if ((origin && origin !== new URL(request.url).origin) || request.headers.get('sec-fetch-site') === 'cross-site') return respond({ ok: false, error: 'Cross-origin enquiries are not accepted.' }, 403);
   let raw: unknown;
   try {
     const body = await readSmallBody(request);
-    if (body === null) return respond({ error: 'Enquiry is too large.' }, 413);
+    if (body === null) return respond({ ok: false, error: 'Enquiry is too large.' }, 413);
     raw = JSON.parse(body);
-  } catch { return respond({ error: 'Invalid JSON request.' }, 400); }
+  } catch { return respond({ ok: false, error: 'Invalid JSON request.' }, 400); }
   if (raw && typeof raw === 'object' && typeof (raw as { honeypot?: unknown }).honeypot === 'string' && (raw as { honeypot: string }).honeypot.trim()) return respond({ ok: true });
+  if (limiter) {
+    try {
+      const key = `lead:${request.headers.get('cf-connecting-ip') ?? 'unknown'}`;
+      if (!(await limiter.limit({ key })).success) return respond({ ok: false, error: 'Too many enquiries. Please try again in a minute.' }, 429);
+    } catch { return respond({ ok: false, fallback: 'mailto' }, 503); }
+  }
   const lead = parseLead(raw);
-  if (!lead) return respond({ error: 'Check the email and scan details, then try again.' }, 400);
-
-  const message = [
-    'SourceBridge scanner enquiry', `Email: ${lead.email}`, `Target: ${lead.target}`,
-    `Mode: ${lead.scanMode}`, `Result: ${lead.grade} · ${lead.score}/100`,
-    `Findings: ${lead.topFindings.length ? lead.topFindings.map(({ severity, title }) => `[${severity}] ${title}`).join('; ') : 'None from limited check'}`,
-    `Page: ${lead.pageUrl}`,
-  ].join('\n');
-  const jobs: Promise<boolean>[] = [];
-  if (env.RESEND_API_KEY) {
-    jobs.push(deliver('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: env.LEAD_FROM_EMAIL || 'SourceBridge Scanner <onboarding@resend.dev>', to: [env.LEAD_TO_EMAIL || 'vaibhav.patil@source-bridge.in'], subject: `Scanner enquiry · ${lead.grade}/${lead.score} · ${lead.target}`, text: message }) }, fetcher));
-  }
-  if (env.LEAD_WEBHOOK_URL) {
-    let webhook: URL | null = null;
-    try { webhook = new URL(env.LEAD_WEBHOOK_URL); } catch { /* invalid configuration */ }
-    if (webhook?.protocol === 'https:' && !webhook.username && !webhook.password && (
-      (webhook.hostname === 'hooks.slack.com' && webhook.pathname.startsWith('/services/')) ||
-      (['discord.com', 'discordapp.com'].includes(webhook.hostname) && webhook.pathname.startsWith('/api/webhooks/'))
-    )) jobs.push(deliver(webhook.toString(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(webhook.hostname.startsWith('discord') ? { content: message } : { text: message }) }, fetcher));
-  }
-  if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID && /^[0-9]+:[A-Za-z0-9_-]{20,}$/.test(env.TELEGRAM_BOT_TOKEN) && /^-?\d+$/.test(env.TELEGRAM_CHAT_ID)) {
-    jobs.push(deliver(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: message }) }, fetcher));
-  }
-  if (!jobs.length) return respond({ error: 'Direct delivery is not configured yet. Use the email draft below.' }, 503);
-  const results = await Promise.all(jobs);
-  return results.some(Boolean) ? respond({ ok: true }) : respond({ error: 'Delivery could not be confirmed. Use the email draft below.' }, 503);
+  if (!lead) return respond({ ok: false, error: 'Check your email and form details, then try again.' }, 400);
+  const token = env.TELEGRAM_BOT_TOKEN;
+  const chatId = env.TELEGRAM_CHAT_ID;
+  if (!token || !chatId || !/^[0-9]+:[A-Za-z0-9_-]{20,}$/.test(token) || !/^-?\d+$/.test(chatId)) return respond({ ok: false, fallback: 'mailto' }, 503);
+  try {
+    const response = await fetcher(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, redirect: 'manual', signal: AbortSignal.timeout(5_000),
+      body: JSON.stringify({ chat_id: chatId, text: telegramMessage(lead) }),
+    });
+    if (!response.ok || (await response.json() as { ok?: boolean }).ok !== true) return respond({ ok: false, fallback: 'mailto' }, 503);
+    return respond({ ok: true });
+  } catch { return respond({ ok: false, fallback: 'mailto' }, 503); }
 }
