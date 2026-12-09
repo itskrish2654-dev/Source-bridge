@@ -1,0 +1,1 @@
+var o=document.querySelector("#scan-copy-email");o?.addEventListener("click",async()=>{let e="vaibhav.patil@source-bridge.in",t=document.querySelector("#scan-footer-copy-status");if(t)try{await navigator.clipboard.writeText(e),t.textContent="Copied \u2713"}catch{t.textContent="Select the email address above to copy."}});

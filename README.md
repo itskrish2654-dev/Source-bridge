@@ -29,6 +29,10 @@ The result is a preliminary triage signal, not a penetration test, legal opinion
 
 The sitemap is at `https://source-bridge.in/sitemap.xml` and is listed in `robots.txt`. Font licences are in `dist/assets/fonts/`. Confirm the mailbox before changing `CONTACT_EMAIL` in `dist/script.js`; static HTML mail links should be updated at the same time.
 
+## Standalone scanner
+
+The focused scanner is served at `https://source-bridge.in/scan`; `/scan/` redirects to that canonical path. `scripts/build-scan-page.mjs` takes the existing scanner markup from `dist/index.html` and inserts it into `src/scan-page.template.html`, producing `dist/scan/index.html` during `npm run build`. Both pages load the same `dist/scanner.js` bundle and call `/api/scan`. The report follow-up panel selects a next step from the grade and finding severity; its email draft includes only the scan domain or mode, grade, score, and sanitized finding titles. The live deployment remains Workers Builds; `functions/api/scan.ts` supports the same endpoint for a Pages Git deployment.
+
 ## Optional gateway walkthrough video
 
 Place the 60-second clip at `public/demos/gateway-budget-cap.mp4`, then run `npm run build`. The build copies it to `dist/demos/gateway-budget-cap.mp4` and marks it available in `dist/demos/manifest.json`. Commit the generated `dist/` files for the current Workers Builds deployment. Until a clip is present, the video tab shows a written fallback and makes no video request. The player loads its source only after the tab opens and uses `dist/assets/gateway-budget-cap-poster.svg` as its poster.

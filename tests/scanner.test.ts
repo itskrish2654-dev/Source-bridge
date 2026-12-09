@@ -4,6 +4,8 @@ import { parsePublicUrl, handleScanRequest } from '../src/lib/urlScanner.ts';
 import { scanAnswers, scanLocalFiles } from '../src/lib/localScanner.ts';
 import worker from '../src/worker.ts';
 import { normalizePublicUrlInput } from '../src/lib/urlInput.ts';
+import { conversionForReport } from '../src/lib/scanConversion.ts';
+import { createReport } from '../src/lib/report.ts';
 
 const dns = (input: RequestInfo | URL) => {
   const url = new URL(String(input));
@@ -176,4 +178,36 @@ test('questionnaire scores risk and uncertainty deterministically', () => {
   assert.equal(risky.score, 20);
   assert.equal(risky.grade, 'F');
   assert.ok(scanAnswers(['unsure', 'no', 'no', 'no', 'no', 'yes']).score < 100);
+});
+
+test('high-risk conversion includes grade and titles without raw secrets', () => {
+  const secret = 'sk-ABCDEFGHIJKLMNOPQRSTUV123456';
+  const report = createReport('code', `private ${secret}`, [{
+    id: 'TEST-KEY', title: `Exposed ${secret} key`, severity: 'Critical',
+    summary: `Found ${secret}`, evidence: secret, tags: [], fix: 'Rotate key.', weight: 45,
+  }], [], 'Sample scope.');
+  const conversion = conversionForReport(report);
+  const draft = decodeURIComponent(conversion.mailto);
+  assert.equal(conversion.kind, 'remediation');
+  assert.match(conversion.label, /REMEDIATION/);
+  assert.match(draft, /Grade D — 55\/100/);
+  assert.match(draft, /Target scanned: Local code \/ configuration check/);
+  assert.match(draft, /Exposed \[REDACTED\] key/);
+  assert.doesNotMatch(draft, /ABCDEFGHIJKLMNOPQRSTUV123456/);
+  assert.doesNotMatch(draft, /Found sk-/);
+});
+
+test('clean conversion requests a private audit and high-severity findings override grade', () => {
+  const clean = createReport('url', 'source-bridge.in', [], ['HTTPS is enabled.'], 'Passive check.');
+  const conversion = conversionForReport(clean);
+  assert.equal(conversion.kind, 'audit');
+  assert.equal(conversion.points.length, 3);
+  assert.match(decodeURIComponent(conversion.mailto), /Target scanned: source-bridge.in/);
+  assert.match(decodeURIComponent(conversion.mailto), /private repo and runtime boundaries/);
+  const high = createReport('url', 'example.com', [{
+    id: 'TEST-HIGH', title: 'Tool access is broad', severity: 'High',
+    summary: 'Review access.', evidence: 'Masked.', tags: [], fix: 'Scope tools.', weight: 1,
+  }], [], 'Passive check.');
+  assert.equal(high.grade, 'A');
+  assert.equal(conversionForReport(high).kind, 'remediation');
 });

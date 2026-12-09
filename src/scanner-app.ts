@@ -2,6 +2,7 @@ import { unzipSync } from 'fflate';
 import { scanAnswers, scanLocalFiles, type Answer, type ScanFile } from './lib/localScanner.ts';
 import { createReport, type Finding, type ScanReport } from './lib/report.ts';
 import { normalizePublicUrlInput } from './lib/urlInput.ts';
+import { conversionForReport } from './lib/scanConversion.ts';
 
 const $ = <T extends Element = HTMLElement>(selector: string): T => {
   const element = document.querySelector<T>(selector);
@@ -58,6 +59,17 @@ function showReport(report: ScanReport): void {
   listInto('#report-protected', report.protected);
   listInto('#report-risks', report.risks);
   listInto('#report-fixes', report.fixes);
+  const conversion = conversionForReport(report);
+  $('#scan-conversion').setAttribute('data-kind', conversion.kind);
+  text('#conversion-label', conversion.label);
+  text('#conversion-headline', conversion.headline);
+  text('#conversion-body', conversion.body);
+  listInto('#conversion-points', conversion.points);
+  $<HTMLUListElement>('#conversion-points').hidden = conversion.points.length === 0;
+  const conversionLink = $<HTMLAnchorElement>('#conversion-cta');
+  conversionLink.textContent = conversion.cta;
+  conversionLink.href = conversion.mailto;
+  status('#report-copy-status', '');
   const findings = $('#report-findings');
   findings.replaceChildren();
   if (!report.findings.length) {
