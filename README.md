@@ -21,7 +21,7 @@ The audit request and Cloud Guard waitlist attempt delivery to both `vaibhav.pat
 
 Production requires:
 
-1. Onboard `source-bridge.in` with [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/) and verify `vaibhav.patil@source-bridge.in` as a destination. `wrangler.jsonc` declares the `EMAIL` binding, and the Worker sends from `notifications@source-bridge.in`. Domain onboarding and the address verification have not yet been confirmed.
+1. `notify.source-bridge.in` is onboarded with [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/) without changing the root domain's Zoho mail records. Verify `vaibhav.patil@source-bridge.in` as a destination; verification was pending at the time of setup. `wrangler.jsonc` declares the `EMAIL` binding, and the Worker sends from `notifications@notify.source-bridge.in`.
 2. Set encrypted Worker secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Cloudflare. The existing Telegram credentials can be reused. Never commit them.
 3. Submit one test audit and one waitlist signup on the deployed site, then confirm receipt in both email and Telegram. Until that succeeds, do not describe both-channel delivery as verified.
 

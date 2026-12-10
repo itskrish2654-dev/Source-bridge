@@ -1,5 +1,5 @@
 const BUSINESS_EMAIL = 'vaibhav.patil@source-bridge.in';
-const SENDER_EMAIL = 'notifications@source-bridge.in';
+const SENDER_EMAIL = 'notifications@notify.source-bridge.in';
 const EMAIL = /^[^\s@<>(),;:"\\]+@[^\s@<>(),;:"\\]+\.[a-z]{2,}$/i;
 const SECRET = /(?:sk-(?:ant-)?[A-Za-z0-9_-]{8,}|sk_live_[A-Za-z0-9_-]{8,}|ghp_[A-Za-z0-9_]{8,}|github_pat_[A-Za-z0-9_]{8,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}|(?:postgres|mongodb(?:\+srv)?|redis):\/\/[^\s]+|eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)/gi;
 const PROVIDERS = new Set(['AWS', 'GCP', 'Azure', 'Multi-cloud']);
@@ -70,25 +70,48 @@ function message(inquiry: Inquiry): string {
 async function sendTelegram(inquiry: Inquiry, env: InquiryEnv, fetcher: typeof fetch): Promise<boolean> {
   const token = env.TELEGRAM_BOT_TOKEN;
   const chatId = env.TELEGRAM_CHAT_ID;
-  if (!token || !chatId || !/^[0-9]+:[A-Za-z0-9_-]{20,}$/.test(token) || !/^-?\d+$/.test(chatId)) return false;
+  if (!token || !chatId) {
+    console.warn('Inquiry Telegram delivery: missing configuration');
+    return false;
+  }
+  if (!/^[0-9]+:[A-Za-z0-9_-]{20,}$/.test(token) || !/^-?\d+$/.test(chatId)) {
+    console.warn('Inquiry Telegram delivery: invalid configuration format');
+    return false;
+  }
   try {
     const response = await fetcher(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, redirect: 'manual',
       signal: AbortSignal.timeout(5_000), body: JSON.stringify({ chat_id: chatId, text: message(inquiry) }),
     });
-    return response.ok && (await response.json() as { ok?: boolean }).ok === true;
-  } catch { return false; }
+    if (!response.ok) {
+      console.warn('Inquiry Telegram delivery: HTTP', response.status);
+      return false;
+    }
+    const result = await response.json() as { ok?: boolean };
+    if (result.ok !== true) console.warn('Inquiry Telegram delivery: rejected response');
+    return result.ok === true;
+  } catch (error) {
+    console.warn('Inquiry Telegram delivery: request failed', error instanceof Error ? error.name : 'UnknownError');
+    return false;
+  }
 }
 async function sendEmail(inquiry: Inquiry, env: InquiryEnv): Promise<boolean> {
-  if (!env.EMAIL) return false;
+  if (!env.EMAIL) {
+    console.warn('Inquiry email delivery: missing binding');
+    return false;
+  }
   try {
     const result = await env.EMAIL.send({
       from: SENDER_EMAIL, to: BUSINESS_EMAIL, replyTo: inquiry.email,
       subject: inquiry.kind === 'audit' ? 'SourceBridge | Read-only cloud audit request' : 'SourceBridge | Cloud Guard early access',
       text: message(inquiry),
     });
+    if (!result.messageId) console.warn('Inquiry email delivery: no message ID');
     return Boolean(result.messageId);
-  } catch { return false; }
+  } catch (error) {
+    console.warn('Inquiry email delivery: send failed', error instanceof Error ? error.name : 'UnknownError');
+    return false;
+  }
 }
 
 export async function handleInquiryRequest(request: Request, env: InquiryEnv = {}, fetcher: typeof fetch = fetch, limiter?: RateLimiter): Promise<Response> {

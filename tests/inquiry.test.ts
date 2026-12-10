@@ -54,7 +54,7 @@ test('audit inquiry sends scrubbed plain text to verified email destination and 
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true, emailAccepted: true, telegramDelivered: true });
   assert.equal(emailMessage.to, 'vaibhav.patil@source-bridge.in');
-  assert.equal(emailMessage.from, 'notifications@source-bridge.in');
+  assert.equal(emailMessage.from, 'notifications@notify.source-bridge.in');
   assert.equal(emailMessage.replyTo, 'ada@example.com');
   assert.match(emailMessage.text, /Check \[REDACTED\]/);
   assert.ok(!emailMessage.text.includes(secret));
