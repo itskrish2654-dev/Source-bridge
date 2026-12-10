@@ -68,14 +68,18 @@ function message(inquiry: Inquiry): string {
   return lines.join('\n');
 }
 async function sendTelegram(inquiry: Inquiry, env: InquiryEnv, fetcher: typeof fetch): Promise<boolean> {
-  const token = env.TELEGRAM_BOT_TOKEN;
-  const chatId = env.TELEGRAM_CHAT_ID;
+  const token = env.TELEGRAM_BOT_TOKEN?.trim();
+  const chatId = env.TELEGRAM_CHAT_ID?.trim();
   if (!token || !chatId) {
     console.warn('Inquiry Telegram delivery: missing configuration');
     return false;
   }
-  if (!/^[0-9]+:[A-Za-z0-9_-]{20,}$/.test(token) || !/^-?\d+$/.test(chatId)) {
-    console.warn('Inquiry Telegram delivery: invalid configuration format');
+  if (!/^[0-9]+:[A-Za-z0-9_-]{20,}$/.test(token)) {
+    console.warn('Inquiry Telegram delivery: invalid bot token format');
+    return false;
+  }
+  if (!/^-?\d+$/.test(chatId)) {
+    console.warn('Inquiry Telegram delivery: invalid chat ID format');
     return false;
   }
   try {

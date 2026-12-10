@@ -76,3 +76,18 @@ test('waitlist and partial delivery state never claim both channels succeeded', 
   assert.equal(telegramOnly.status, 207);
   assert.deepEqual(await telegramOnly.json(), { ok: false, emailAccepted: false, telegramDelivered: true, error: 'One delivery channel is unavailable.', fallback: 'mailto' });
 });
+
+test('Telegram credentials tolerate pasted whitespace without exposing invalid values', async () => {
+  const waitlist = { kind: 'waitlist', email: 'ada@example.com', pageUrl: '/', honeypot: '' };
+  let called = false;
+  const response = await handleInquiryRequest(request(waitlist), {
+    TELEGRAM_BOT_TOKEN: ` ${token}\n`, TELEGRAM_CHAT_ID: ' 987654321 ',
+  }, (async (input: RequestInfo | URL, init?: RequestInit) => {
+    called = true;
+    assert.equal(String(input), `https://api.telegram.org/bot${token}/sendMessage`);
+    assert.equal(JSON.parse(String(init?.body)).chat_id, '987654321');
+    return Response.json({ ok: true });
+  }) as typeof fetch);
+  assert.equal(called, true);
+  assert.equal(response.status, 207);
+});
