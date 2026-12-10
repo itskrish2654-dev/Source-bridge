@@ -3,13 +3,13 @@
   <path d="M0 100h1200M0 553h1200M744 100v453" stroke="#181917" stroke-opacity=".23"/>
   <g fill="none" stroke="#181917" stroke-width="4"><path d="M55 72h42M63 72V35m26 37V35M63 37l13 35 13-35"/></g><circle cx="76" cy="72" r="6" fill="#f45126"/>
   <text x="112" y="69" fill="#181917" font-family="Arial,sans-serif" font-size="34" font-weight="700" letter-spacing="-2">sourcebridge<tspan fill="#f45126">.</tspan></text>
-  <text x="55" y="173" fill="#575852" font-family="monospace" font-size="16" letter-spacing="2">AI SECURITY / COMPLIANCE / DEVOPS</text>
-  <text x="50" y="315" fill="#181917" font-family="Arial,sans-serif" font-size="106" font-weight="700" letter-spacing="-8">Secure,</text>
-  <text x="50" y="425" fill="#f45126" font-family="Arial,sans-serif" font-size="106" font-weight="700" letter-spacing="-8">by design.</text>
-  <text x="55" y="506" fill="#181917" font-family="Arial,sans-serif" font-size="25" font-weight="600">Hardened AI infrastructure · Enterprise ready.</text>
+  <text x="55" y="173" fill="#575852" font-family="monospace" font-size="16" letter-spacing="2">AWS / GOOGLE CLOUD / MICROSOFT AZURE</text>
+  <text x="50" y="315" fill="#181917" font-family="Arial,sans-serif" font-size="76" font-weight="700" letter-spacing="-6">Stop cloud waste.</text>
+  <text x="50" y="425" fill="#f45126" font-family="Arial,sans-serif" font-size="82" font-weight="700" letter-spacing="-6">Build to scale.</text>
+  <text x="55" y="506" fill="#181917" font-family="Arial,sans-serif" font-size="25" font-weight="600">Multi-cloud architecture · Cost clarity · Production ready.</text>
   <g fill="none" stroke="#575852" stroke-width="2"><path d="M878 244h26M1003 244h77v103M953 275v138"/><rect x="780" y="213" width="98" height="62"/><rect x="904" y="213" width="99" height="62"/><rect x="1080" y="316" width="80" height="62"/><rect x="904" y="413" width="99" height="62"/></g>
-  <g fill="#181917" font-family="monospace" font-size="12"><text x="794" y="250">AI APP</text><text x="912" y="250">KEY SCOPE</text><text x="1092" y="353">MODEL</text><text x="911" y="450">AUDIT LOG</text></g>
+  <g fill="#181917" font-family="monospace" font-size="12"><text x="794" y="250">BILLING</text><text x="912" y="250">COMPUTE</text><text x="1092" y="353">DATA</text><text x="911" y="450">BUDGET</text></g>
   <circle cx="986" cy="227" r="7" fill="#f45126"/><circle cx="1144" cy="332" r="5" fill="#1e7e5a"/><circle cx="986" cy="427" r="6" fill="#d6a94c"/>
-  <text x="780" y="514" fill="#575852" font-family="monospace" font-size="13" letter-spacing="1">IDENTITY / DATA / TOOLS</text>
-  <text x="55" y="592" fill="#575852" font-family="monospace" font-size="14" letter-spacing="1">SOURCE-BRIDGE.IN</text><text x="955" y="592" fill="#575852" font-family="monospace" font-size="14" letter-spacing="1">SPEC // REV 03</text>
+  <text x="780" y="514" fill="#575852" font-family="monospace" font-size="13" letter-spacing="1">CAPACITY / NETWORK / GUARDRAILS</text>
+  <text x="55" y="592" fill="#575852" font-family="monospace" font-size="14" letter-spacing="1">SOURCE-BRIDGE.IN</text><text x="955" y="592" fill="#575852" font-family="monospace" font-size="14" letter-spacing="1">SPEC // REV 04</text>
 </svg>

@@ -9,7 +9,9 @@
     "run_worker_first": ["/api/*"]
   },
   "ratelimits": [
-    { "name": "SCAN_RATE_LIMITER", "namespace_id": "2101", "simple": { "limit": 12, "period": 60 } },
-    { "name": "LEAD_RATE_LIMITER", "namespace_id": "2102", "simple": { "limit": 3, "period": 60 } }
+    { "name": "INQUIRY_RATE_LIMITER", "namespace_id": "2102", "simple": { "limit": 3, "period": 60 } }
+  ],
+  "send_email": [
+    { "name": "EMAIL", "destination_address": "vaibhav.patil@source-bridge.in" }
   ]
 }

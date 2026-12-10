@@ -3,14 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "npm run typecheck && esbuild src/scanner-app.ts --bundle --minify --format=esm --target=es2022 --outfile=dist/scanner.js && node scripts/build-scan-page.mjs",
+    "build": "npm run typecheck && esbuild src/site-app.ts --bundle --minify --format=esm --target=es2022 --outfile=dist/script.js && node scripts/build-site.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "dev": "wrangler dev",
     "dev:pages": "wrangler pages dev dist"
-  },
-  "dependencies": {
-    "fflate": "^0.8.2"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",
